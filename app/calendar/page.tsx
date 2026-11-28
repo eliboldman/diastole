@@ -6,7 +6,7 @@ import Link from "next/link";
 import AthleteShell from "@/components/AthleteShell";
 import CalendarAthletePicker from "@/components/CalendarAthletePicker";
 import { FlagBadge } from "@/components/coach/Flags";
-import CalendarBoard, { type CalItem, type Span } from "@/components/calendar/CalendarBoard";
+import CalendarBoard, { type Adder, type CalItem, type Span } from "@/components/calendar/CalendarBoard";
 import SpanCookie from "@/components/calendar/SpanCookie";
 import { addDays, dayIn, monthGrid, monthKey, parseMonth, shiftMonth } from "@/lib/calendar";
 import type { Flag } from "@/lib/readiness/engine";
@@ -160,7 +160,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       const done = w.status === "completed" || acts.length > 0;
       const peek: Peek = { ...toPeek(w, { coach: isCoach, done, units, who: prefix(w.athlete_id) || undefined }), actual: acts };
       calItems.push({
-        id: w.id, day: d, done, sport: sportGroup(w.sport),
+        id: w.id, day: d, done, sport: sportGroup(w.sport), plan: true, status: w.status,
         who: prefix(w.athlete_id),
         text: peek.title,
         sub: [peek.sport, peek.minutes && `${peek.minutes} min`, w.status === "draft" && "draft"].filter(Boolean).join(" · "),
@@ -175,7 +175,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       if (used.has(a.id)) continue;
       const label = a.sport ? sportLabel(a.sport) : "Activity";
       calItems.push({
-        id: a.id, day: d, done: true, movable: false, sport: sportGroup(a.sport),
+        id: a.id, day: d, done: true, movable: false, sport: sportGroup(a.sport), plan: false, status: null,
         who: prefix(a.athlete_id),
         text: label,
         sub: [a.duration_s && `${Math.round(a.duration_s / 60)} min`, shortDistance(a.distance_m, me.units, a.sport)].filter(Boolean).join(" · "),
@@ -188,6 +188,10 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
     }
   }
   const dayItems = calItems.filter((i) => i.day === selected);
+  // Who a new workout on a day can be for: the athlete in view, anyone on the roster, or yourself.
+  const adders: Adder[] = isCoach
+    ? (focus ? roster.filter((r) => r.id === focus) : roster).map((r) => ({ name: r.id === me.id ? `${r.name} (you)` : r.name, href: `/athlete/${r.id}/workouts/new?date=` }))
+    : [{ name: "You", href: "/training/mine/new?date=" }];
   const dayBase = href({ day: "DAY" }).replace("DAY", "");
 
   return (
@@ -247,6 +251,8 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
         items={calItems}
         flags={Object.fromEntries(flagBy)}
         dayHref={dayBase}
+        coach={isCoach}
+        adders={adders}
       />
 
       <section key={selected} className="row-in mt-6 rounded-[28px] border border-white/10 bg-white/[0.055] p-6">
@@ -254,7 +260,14 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
           <h2 className="text-lg font-medium">
             {new Date(`${selected}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" })}
           </h2>
-          {flagBy.get(selected) && <FlagBadge flag={flagBy.get(selected)!} />}
+          <div className="flex flex-wrap items-center gap-2">
+            {flagBy.get(selected) && <FlagBadge flag={flagBy.get(selected)!} />}
+            {adders.length === 1 && (
+              <Link href={`${adders[0].href}${selected}`} className="flex min-h-11 items-center gap-1 rounded-xl border border-emerald-300/25 bg-emerald-300/10 px-3 text-sm text-emerald-100 hover:bg-emerald-300/20">
+                + Add workout
+              </Link>
+            )}
+          </div>
         </div>
 
         {!dayItems.length ? (

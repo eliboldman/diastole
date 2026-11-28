@@ -45,10 +45,10 @@ export default async function WorkoutPage({
   searchParams,
 }: {
   params: Promise<{ id: string; workoutId: string }>;
-  searchParams: Promise<{ sport?: string }>;
+  searchParams: Promise<{ sport?: string; date?: string }>;
 }) {
   const { id, workoutId } = await params;
-  const { sport: sportParam } = await searchParams;
+  const { sport: sportParam, date: dateParam } = await searchParams;
   const me = await requireCoach();
   const startSport: Sport | "strength" = sportParam === "bike" || sportParam === "swim" || sportParam === "strength" ? sportParam : "run";
   const supabase = await createClient();
@@ -163,7 +163,7 @@ export default async function WorkoutPage({
 
       {!w?.deleted_at && (
         <section className="mt-6 rounded-[28px] border border-white/10 bg-white/[0.055] p-4 sm:p-6">
-          <WorkoutBuilder key={initial ? `${initial.id}:${initial.scheduledDate}` : "new"} athleteId={id} athleteName={firstName} device={source} initial={initial} startSport={startSport} units={me.units} windows={windows} demos={(clips ?? []).map((c) => c.slug as string)} />
+          <WorkoutBuilder key={initial ? `${initial.id}:${initial.scheduledDate}` : "new"} athleteId={id} athleteName={firstName} device={source} initial={initial} startSport={startSport} units={me.units} windows={windows} demos={(clips ?? []).map((c) => c.slug as string)} startDate={dateParam} />
         </section>
       )}
 

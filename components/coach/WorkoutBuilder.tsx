@@ -527,6 +527,7 @@ export default function WorkoutBuilder({
   template,
   windows,
   demos,
+  startDate,
 }: {
   // athlete: their own builder. No AI; saves to My workouts and asks the coach to add it.
   // template: a session in a plan template (week and day, no date, nothing is sent).
@@ -543,6 +544,8 @@ export default function WorkoutBuilder({
   windows?: (string | null)[];
   // Exercise slugs that have a demo clip (strength).
   demos?: string[];
+  // A new workout's date when it was started from a day on the calendar.
+  startDate?: string;
 }) {
   const router = useRouter();
   const [id, setId] = useState(initial?.id);
@@ -551,7 +554,7 @@ export default function WorkoutBuilder({
   const [sport, setSport] = useState<Sport | "strength">(initial?.sport ?? startSport);
   const [strength, setStrength] = useState<StrengthItem[]>(initial?.strength ?? []);
   // Tomorrow in the coach's local time (en-CA formats as YYYY-MM-DD).
-  const [date, setDate] = useState(() => initial?.scheduledDate ?? new Date(Date.now() + 86400_000).toLocaleDateString("en-CA"));
+  const [date, setDate] = useState(() => initial?.scheduledDate ?? (startDate && /^\d{4}-\d{2}-\d{2}$/.test(startDate) ? startDate : null) ?? new Date(Date.now() + 86400_000).toLocaleDateString("en-CA"));
   const [description, setDescription] = useState(initial?.description ?? "");
   const windowOn = (d: string) => windows?.[(new Date(`${d}T12:00:00Z`).getUTCDay() + 6) % 7] ?? null;
   const [startTime, setStartTime] = useState<string>(() => (initial ? (initial.startTime?.slice(0, 5) ?? "") : (windowOn(date) ?? "")));
