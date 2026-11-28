@@ -14,7 +14,7 @@ import type { Actual, Peek } from "@/components/calendar/WorkoutPeek";
 import { effortBars } from "@/lib/workouts/effort-bars";
 import { sportGroup } from "@/lib/pod-stickers";
 import { PEEK_COLUMNS, toPeek, type PeekRow } from "@/lib/workouts/peek";
-import { createClient, requireUser } from "@/lib/supabase/server";
+import { createAdminClient, createClient, requireUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Calendar · Diastole" };
 
@@ -98,9 +98,23 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       ])
     : [{ data: [] as Planned[] }, { data: [] as Done[] }, { data: [] as { date: string; overall: Flag }[] }];
 
+  // Athletes see their coach's drafts here too, read-only and marked as not final. Only the calendar shows
+  // them: the database keeps drafts out of every other athlete view (Today, fuel, compliance…).
+  const { data: drafts } = isCoach
+    ? { data: [] as Planned[] }
+    : await createAdminClient()
+        .from("planned_workouts")
+        .select(PEEK_COLUMNS)
+        .eq("athlete_id", me.id)
+        .eq("status", "draft")
+        .is("deleted_at", null)
+        .is("declined_at", null)
+        .gte("scheduled_date", from)
+        .lte("scheduled_date", to)
+        .limit(500);
+
   const plannedBy = new Map<string, Planned[]>();
-  for (const p of (planned ?? []) as Planned[]) {
-    if (!isCoach && p.status === "draft") continue;
+  for (const p of [...((planned ?? []) as Planned[]), ...((drafts ?? []) as unknown as Planned[])]) {
     plannedBy.set(p.scheduled_date, [...(plannedBy.get(p.scheduled_date) ?? []), p]);
   }
   const doneBy = new Map<string, Done[]>();

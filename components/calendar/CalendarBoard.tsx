@@ -688,7 +688,8 @@ function DayCard({ item: i, coach, busy, picked, onMove, onCopy, onSelect, onDel
   const [steps, setSteps] = useState(false);
   const tone = toneOf(i.sport);
   const p = i.peek;
-  const state = i.done ? "Done" : i.status === "draft" ? "Draft" : i.status === "sent" ? "On the watch" : i.status === "approved" ? "Scheduled" : p.badge.label;
+  const draftForAthlete = !coach && i.status === "draft";
+  const state = i.done ? "Done" : draftForAthlete ? "Draft, not final yet" : i.status === "draft" ? "Draft" : i.status === "sent" ? "On the watch" : i.status === "approved" ? "Scheduled" : p.badge.label;
   const canAct = i.plan && (coach || i.movable);
   const btn = "flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-white/10 px-3 text-sm text-white/85 transition hover:bg-white/[0.07] active:scale-[0.97] disabled:opacity-40";
   const hasSteps = !p.unplanned && !p.sealed && (p.lines.length > 0 || !!p.description);
@@ -792,9 +793,13 @@ function DayCard({ item: i, coach, busy, picked, onMove, onCopy, onSelect, onDel
               <button type="button" disabled={busy} onClick={() => onAdjust(i.id, "harder", 10)} className={`${btn} px-1 text-xs`} title="10% harder">+10%</button>
             </div>
           )}
-          <Link href={p.href} className="flex min-h-11 items-center justify-center gap-1 rounded-xl bg-white/[0.07] px-3 text-sm font-medium text-white transition hover:bg-white/[0.12] active:scale-[0.97]">
-            {p.unplanned ? "Open activity" : "Open full workout"} <ChevronRight size={14} aria-hidden />
-          </Link>
+          {draftForAthlete ? (
+            <p className="rounded-xl border border-dashed border-white/15 px-3 py-2.5 text-sm leading-snug text-white/60">Your coach is still working on this one. It may change before it reaches your watch.</p>
+          ) : (
+            <Link href={p.href} className="flex min-h-11 items-center justify-center gap-1 rounded-xl bg-white/[0.07] px-3 text-sm font-medium text-white transition hover:bg-white/[0.12] active:scale-[0.97]">
+              {p.unplanned ? "Open activity" : "Open full workout"} <ChevronRight size={14} aria-hidden />
+            </Link>
+          )}
         </div>
       </div>
     </li>
