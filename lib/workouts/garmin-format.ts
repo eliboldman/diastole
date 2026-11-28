@@ -236,7 +236,32 @@ export function toGarminWorkouts(w: { title: string; description?: string | null
   return [bike!, run!];
 }
 
+const isRest = (s: Step | undefined) => s?.kind === "step" && s.intensity === "REST";
+const lastRest = (s: Step): number => {
+  if (s.kind !== "repeat") return 0;
+  const r = [...s.steps].reverse().find(isRest);
+  return r?.kind === "step" && (r.duration.type === "time" || r.duration.type === "sendoff") ? r.duration.seconds : 0;
+};
+
+/**
+ * Swims: a rest at the wall between sets. The watch skips the rest after a set's final rep
+ * (skipLastRestStep), so without one it runs a 4 x 25 straight into the next set. Adds a rest
+ * (30 s, or the set's own rest if longer, up to 60 s) wherever two top-level swimming blocks meet.
+ * Idempotent; leaves the workout alone if the extra steps would pass Garmin's 100-step limit.
+ */
+export function withSetRests(steps: Step[]): Step[] {
+  const out: Step[] = [];
+  steps.forEach((s, i) => {
+    out.push(s);
+    const next = steps[i + 1];
+    if (!next || isRest(s) || isRest(next)) return;
+    out.push({ kind: "step", intensity: "REST", duration: { type: "time", seconds: Math.min(60, Math.max(30, lastRest(s))) } });
+  });
+  return countSteps(out) > 100 ? steps : out;
+}
+
 export function toGarminWorkout(w: { title: string; description?: string | null; sport: Sport; steps: Step[]; pool?: Pool; brick?: Brick }) {
+  if (w.sport === "swim") w = { ...w, steps: withSetRests(w.steps) };
   const pool = w.sport === "swim" ? inferPool(w.steps, w.pool ?? null) : null;
   const brick = w.sport === "bike" && w.brick?.steps?.length ? w.brick : null;
   const errors = validateSteps(w.steps, 0, w.sport, pool);

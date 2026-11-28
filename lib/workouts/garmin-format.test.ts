@@ -1,7 +1,7 @@
 // Run with: node lib/workouts/garmin-format.test.ts
 import assert from "node:assert/strict";
 
-import { toGarminWorkout, toGarminWorkouts, validateSteps, type Pool, type Step } from "./garmin-format.ts";
+import { toGarminWorkout, toGarminWorkouts, validateSteps, withSetRests, type Pool, type Step } from "./garmin-format.ts";
 
 const steps: Step[] = [
   { kind: "step", intensity: "WARMUP", duration: { type: "time", seconds: 600 }, target: { type: "hr_zone", zone: 2 } },
@@ -71,7 +71,8 @@ assert.equal(wu.targetType, null, "swims carry no primary target");
 assert.equal(wu.secondaryTargetType, "SWIM_INSTRUCTION");
 assert.equal(wu.secondaryTargetValueLow, 3);
 assert.equal(wu.strokeType, "CHOICE");
-const rep = sw.segments[0].steps[1] as { skipLastRestStep: boolean; steps: Record<string, unknown>[] };
+assert.equal((sw.segments[0].steps[1] as Record<string, unknown>).durationType, "FIXED_REST", "rest after the warm-up");
+const rep = sw.segments[0].steps[2] as { skipLastRestStep: boolean; steps: Record<string, unknown>[] };
 assert.equal(rep.skipLastRestStep, true);
 assert.equal(rep.steps[0].secondaryTargetType, "PACE_ZONE");
 assert.ok(Math.abs((rep.steps[0].secondaryTargetValueLow as number) - 0.9144) < 1e-9, "1:40/100yd = 0.9144 m/s");
@@ -80,7 +81,7 @@ assert.equal(rep.steps[0].drillType, "KICK");
 assert.equal(rep.steps[0].equipmentType, "SWIM_KICKBOARD");
 assert.equal(rep.steps[1].durationType, "FIXED_REST");
 assert.equal(rep.steps[1].strokeType, null, "rest steps have no stroke");
-assert.equal((sw.segments[0].steps[2] as Record<string, unknown>).durationType, "FIXED_REPETITION");
+assert.equal((sw.segments[0].steps[3] as Record<string, unknown>).durationType, "FIXED_REPETITION");
 
 // Run output is unchanged by swim support: no pool, no swim fields.
 assert.equal(g.poolLength, null);
@@ -142,4 +143,18 @@ console.log("garmin-format: all checks passed");
   assert.equal(toGarminWorkouts({ title: "Ride", sport: "bike", steps: bike }).length, 1);
   assert.throws(() => toGarminWorkouts({ title: "x", sport: "bike", steps: bike, brick: { sport: "run", steps: [{ kind: "step", intensity: "MAIN", duration: { type: "time", seconds: 60 } }] as Step[] } }), /Run off the bike/);
   console.log("brick: passed");
+}
+
+// Swims get a rest between sets (the watch skips each set's last rest).
+{
+  const d = (meters: number) => ({ type: "distance" as const, meters });
+  const r = (seconds: number): Step => ({ kind: "step", intensity: "REST", duration: { type: "time", seconds } });
+  const s = (meters: number, intensity: "WARMUP" | "MAIN" | "COOLDOWN" = "MAIN"): Step => ({ kind: "step", intensity, duration: d(meters) });
+  const plan: Step[] = [s(274.32, "WARMUP"), { kind: "repeat", times: 4, steps: [s(22.86), r(15)] }, { kind: "repeat", times: 6, steps: [s(91.44), r(45)] }, r(60), s(182.88, "COOLDOWN")];
+  const out = withSetRests(plan);
+  const kinds = out.map((x) => (x.kind === "repeat" ? `x${x.times}` : x.intensity === "REST" && x.duration.type === "time" ? `rest${x.duration.seconds}` : x.intensity));
+  assert.deepEqual(kinds, ["WARMUP", "rest30", "x4", "rest30", "x6", "rest60", "COOLDOWN"], "rests added between sets, existing rest kept");
+  assert.deepEqual(withSetRests(out), out, "idempotent");
+  const g2 = toGarminWorkout({ title: "Sets", sport: "swim", steps: plan, pool: yd });
+  assert.equal(g2.segments[0].steps.length, 7, "export carries the set rests");
 }
