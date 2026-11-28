@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { FLAG_STYLE } from "@/components/coach/Flags";
 import type { Flag } from "@/lib/readiness/engine";
@@ -21,6 +21,13 @@ const initials = (name: string) =>
  * inside itself, never the page). The choice is remembered for next time (cal_athlete cookie).
  */
 export default function CalendarRoster({ athletes, value, base }: { athletes: RosterEntry[]; value: string; base: string }) {
+  // The tapped athlete lights up straight away, while their calendar loads.
+  const [going, setGoing] = useState<string | null>(null);
+  const [seen, setSeen] = useState(value);
+  if (seen !== value) {
+    setSeen(value);
+    setGoing(null);
+  }
   useEffect(() => {
     document.cookie = `cal_athlete=${value}; path=/; max-age=31536000; samesite=lax`;
   }, [value]);
@@ -35,21 +42,23 @@ export default function CalendarRoster({ athletes, value, base }: { athletes: Ro
       <p className="hidden px-3 pb-3 text-xs uppercase tracking-[0.3em] text-emerald-200/60 lg:block">Athletes</p>
       <ul className="flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:flex-col lg:gap-1 lg:overflow-visible lg:px-0">
         {athletes.map((a) => {
-          const on = a.id === value;
+          const on = a.id === (going ?? value);
+          const loading = going === a.id && going !== value;
           return (
             <li key={a.id} className="shrink-0">
               <Link
                 href={`${base}&athlete=${a.id}`}
                 scroll={false}
                 data-roster={a.id}
-                aria-current={on ? "page" : undefined}
+                aria-current={a.id === value ? "page" : undefined}
+                onClick={() => a.id !== value && setGoing(a.id)}
                 className={`group flex min-h-12 items-center gap-3 rounded-2xl py-1.5 pl-1.5 pr-4 transition duration-300 lg:pr-3 ${
                   on ? "bg-emerald-300/[0.12] shadow-[inset_0_0_0_1px_rgba(110,231,183,0.4)]" : "border border-white/10 hover:bg-white/[0.05] lg:border-transparent"
                 }`}
               >
                 <span className="relative">
                   <span
-                    className={`flex h-9 w-9 items-center justify-center rounded-full text-xs font-semibold transition duration-300 ${
+                    className={`flex h-9 w-9 items-center justify-center rounded-full text-xs font-semibold transition duration-300 ${loading ? "animate-pulse" : ""} ${
                       on ? "bg-emerald-300 text-emerald-950" : "bg-white/[0.08] text-white/80 group-hover:bg-white/[0.12]"
                     }`}
                   >

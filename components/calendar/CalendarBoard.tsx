@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCheck, CheckCircle2, ChevronDown, ChevronRight, Copy, Minus, Move, MousePointerClick, Plus, Send, Trash2, X } from "lucide-react";
+import { CheckCheck, CheckCircle2, ChevronDown, ChevronRight, Copy, Move, MousePointerClick, Plus, Send, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type DragEvent, type TouchEvent as ReactTouchEvent } from "react";
@@ -786,10 +786,10 @@ function DayCard({ item: i, coach, busy, picked, onMove, onCopy, onSelect, onDel
           )}
           {canAct && coach && !i.done && i.sport !== "strength" && (
             <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Adjust intensity">
-              <button type="button" disabled={busy} onClick={() => onAdjust(i.id, "easier", 10)} className={`${btn} px-1 text-xs`} title="10% easier"><Minus size={12} aria-hidden />10%</button>
-              <button type="button" disabled={busy} onClick={() => onAdjust(i.id, "easier", 5)} className={`${btn} px-1 text-xs`} title="5% easier"><Minus size={12} aria-hidden />5%</button>
-              <button type="button" disabled={busy} onClick={() => onAdjust(i.id, "harder", 5)} className={`${btn} px-1 text-xs`} title="5% harder"><Plus size={12} aria-hidden />5%</button>
-              <button type="button" disabled={busy} onClick={() => onAdjust(i.id, "harder", 10)} className={`${btn} px-1 text-xs`} title="10% harder"><Plus size={12} aria-hidden />10%</button>
+              <button type="button" disabled={busy} onClick={() => onAdjust(i.id, "easier", 10)} className={`${btn} px-1 text-xs`} title="10% easier">−10%</button>
+              <button type="button" disabled={busy} onClick={() => onAdjust(i.id, "easier", 5)} className={`${btn} px-1 text-xs`} title="5% easier">−5%</button>
+              <button type="button" disabled={busy} onClick={() => onAdjust(i.id, "harder", 5)} className={`${btn} px-1 text-xs`} title="5% harder">+5%</button>
+              <button type="button" disabled={busy} onClick={() => onAdjust(i.id, "harder", 10)} className={`${btn} px-1 text-xs`} title="10% harder">+10%</button>
             </div>
           )}
           <Link href={p.href} className="flex min-h-11 items-center justify-center gap-1 rounded-xl bg-white/[0.07] px-3 text-sm font-medium text-white transition hover:bg-white/[0.12] active:scale-[0.97]">
