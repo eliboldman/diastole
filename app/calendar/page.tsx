@@ -4,14 +4,14 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 
 import AthleteShell from "@/components/AthleteShell";
-import CalendarAthletePicker from "@/components/CalendarAthletePicker";
-import { FlagBadge } from "@/components/coach/Flags";
 import CalendarBoard, { type Adder, type CalItem, type Span } from "@/components/calendar/CalendarBoard";
+import CalendarRoster, { type RosterEntry } from "@/components/calendar/CalendarRoster";
 import SpanCookie from "@/components/calendar/SpanCookie";
 import { addDays, dayIn, monthGrid, monthKey, parseMonth, shiftMonth } from "@/lib/calendar";
 import type { Flag } from "@/lib/readiness/engine";
 import { shortDistance, sportLabel } from "@/lib/activity/format";
-import WorkoutPeek, { type Actual, type Peek } from "@/components/calendar/WorkoutPeek";
+import type { Actual, Peek } from "@/components/calendar/WorkoutPeek";
+import { effortBars } from "@/lib/workouts/effort-bars";
 import { sportGroup } from "@/lib/pod-stickers";
 import { PEEK_COLUMNS, toPeek, type PeekRow } from "@/lib/workouts/peek";
 import { createClient, requireUser } from "@/lib/supabase/server";
@@ -58,14 +58,18 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const inRange = (d: string) => d >= from && d <= to;
   const selected = isDate(sp.day) && inRange(sp.day!) ? sp.day! : inRange(today) && (span !== "month" || inMonth(today)) ? today : span === "month" ? grid[0].find(inMonth)! : from;
 
-  // Whose calendar: an athlete sees their own; a coach sees everyone, or one athlete.
+  // Whose calendar: an athlete sees their own; a coach sees one athlete at a time (the last one picked,
+  // else themselves, else the first on the roster). Team week has everyone together.
   let roster: { id: string; name: string }[] = [];
   if (isCoach) {
     const { data } = await supabase.from("profiles").select("id, full_name, email").eq("coach_id", me.id).eq("is_test", false).order("full_name");
     roster = (data ?? []).map((a) => ({ id: a.id, name: a.full_name || a.email || "Athlete" }));
+    // You first, then everyone else by name.
+    roster.sort((a, b) => Number(b.id === me.id) - Number(a.id === me.id));
   }
-  const focus = isCoach ? roster.find((r) => r.id === sp.athlete)?.id ?? null : me.id;
-  const ids = focus ? [focus] : roster.map((r) => r.id);
+  const lastPicked = (await cookies()).get("cal_athlete")?.value;
+  const focus = isCoach ? (roster.find((r) => r.id === sp.athlete) ?? roster.find((r) => r.id === lastPicked) ?? roster[0])?.id ?? me.id : me.id;
+  const ids = [focus];
   const nameOf = (id: string) => roster.find((r) => r.id === id)?.name.split(" ")[0] ?? "";
 
   // Activities are stored in UTC; widen by a day each side, then bucket by the viewer's local day.
@@ -109,7 +113,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const href = (q: Partial<Search>) => {
     const p = new URLSearchParams();
     const anchor = span === "month" ? { month: monthKey(month) } : { start: from };
-    const next = { span, ...anchor, athlete: focus && isCoach ? focus : undefined, ...q };
+    const next = { span, ...anchor, athlete: isCoach ? focus : undefined, ...q };
     for (const [k, v] of Object.entries(next)) if (v) p.set(k, v);
     return `/calendar?${p}`;
   };
@@ -130,7 +134,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   // Everything the grid shows. A finished activity joins the planned session it belongs to (its link,
   // or the same athlete, day and sport), so each session is one item; activities with no plan stand alone.
   const units = me.units === "km" ? "km" : "mi";
-  const prefix = (id: string) => (isCoach && !focus ? nameOf(id) : "");
+  const prefix = (id: string) => (id === focus ? "" : nameOf(id));
   const allDone = (done ?? []) as Done[];
   const used = new Set<string>();
   const actual = (a: Done): Actual => {
@@ -167,6 +171,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
         // Coaches move anything not yet done; athletes move their own sent sessions (their coach is notified).
         movable: !done && (isCoach || (w.athlete_id === me.id && ["approved", "sent"].includes(w.status))),
         peek,
+        bars: w.sport === "strength" ? [] : effortBars([...(w.steps ?? []), ...(w.brick?.steps ?? [])], sportGroup(w.sport) ?? w.sport),
       });
     }
   }
@@ -175,7 +180,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       if (used.has(a.id)) continue;
       const label = a.sport ? sportLabel(a.sport) : "Activity";
       calItems.push({
-        id: a.id, day: d, done: true, movable: false, sport: sportGroup(a.sport), plan: false, status: null,
+        id: a.id, day: d, done: true, movable: false, sport: sportGroup(a.sport), plan: false, status: null, bars: [],
         who: prefix(a.athlete_id),
         text: label,
         sub: [a.duration_s && `${Math.round(a.duration_s / 60)} min`, shortDistance(a.distance_m, me.units, a.sport)].filter(Boolean).join(" · "),
@@ -187,28 +192,51 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       });
     }
   }
-  const dayItems = calItems.filter((i) => i.day === selected);
-  // Who a new workout on a day can be for: the athlete in view, anyone on the roster, or yourself.
-  const adders: Adder[] = isCoach
-    ? (focus ? roster.filter((r) => r.id === focus) : roster).map((r) => ({ name: r.id === me.id ? `${r.name} (you)` : r.name, href: `/athlete/${r.id}/workouts/new?date=` }))
-    : [{ name: "You", href: "/training/mine/new?date=" }];
+  // A new workout on a day is for the athlete in view.
+  const adders: Adder[] = isCoach ? [{ name: roster.find((r) => r.id === focus)?.name ?? "You", href: `/athlete/${focus}/workouts/new?date=` }] : [{ name: "You", href: "/training/mine/new?date=" }];
+
+  // The roster rail: who has drafts waiting, and today's readiness.
+  let rail: RosterEntry[] = [];
+  if (isCoach && roster.length) {
+    const rid = roster.map((r) => r.id);
+    const [{ data: drafts }, { data: ready }] = await Promise.all([
+      supabase.from("planned_workouts").select("athlete_id").in("athlete_id", rid).eq("status", "draft").is("deleted_at", null).gte("scheduled_date", today).limit(3000),
+      supabase.from("readiness_scores").select("athlete_id, overall").in("athlete_id", rid).eq("date", today),
+    ]);
+    rail = roster.map((r) => {
+      const n = (drafts ?? []).filter((x) => x.athlete_id === r.id).length;
+      return { id: r.id, name: r.name, you: r.id === me.id, sub: n ? `${n} draft${n === 1 ? "" : "s"} to review` : "", flag: ((ready ?? []).find((x) => x.athlete_id === r.id)?.overall as Flag) ?? null };
+    });
+  }
+  const rosterBase = (() => {
+    const p = new URLSearchParams(span === "month" ? { span, month: monthKey(month) } : { span, start: from });
+    return `/calendar?${p}`;
+  })();
+  const focusName = roster.find((r) => r.id === focus)?.name;
   const dayBase = href({ day: "DAY" }).replace("DAY", "");
 
-  return (
-    <AthleteShell isCoach={isCoach} wide={span !== "month"}>
-      <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-4 sm:justify-start sm:gap-x-6">
+  const board = (
+    <>
+      <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-4">
         <div className="min-w-0">
           <p className="hidden text-xs uppercase tracking-[0.3em] text-emerald-200/60 sm:block">Calendar</p>
-          <h1 className="text-2xl font-medium tracking-tight sm:mt-2 sm:text-4xl">{title}</h1>
+          {isCoach && focusName ? (
+            <>
+              <h1 className="truncate text-2xl font-medium tracking-tight sm:mt-2 sm:text-4xl">{focusName}</h1>
+              <p className="mt-1 text-sm text-white/55 sm:text-base">{title}</p>
+            </>
+          ) : (
+            <h1 className="text-2xl font-medium tracking-tight sm:mt-2 sm:text-4xl">{title}</h1>
+          )}
         </div>
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          <Link href={href(step(-1))} aria-label={span === "month" ? "Previous month" : "Earlier"} scroll={false} className="flex h-11 w-10 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] active:scale-90 hover:bg-white/[0.09] sm:w-11">
+          <Link href={href(step(-1))} aria-label={span === "month" ? "Previous month" : "Earlier"} scroll={false} className="flex h-11 w-10 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] transition active:scale-90 hover:bg-white/[0.09] sm:w-11">
             <ChevronLeft size={18} />
           </Link>
-          <Link href={href(span === "month" ? { month: today.slice(0, 7), day: today } : { start: sunday(today), day: today })} scroll={false} className="flex h-11 items-center rounded-2xl border border-white/10 bg-white/[0.05] px-3 text-sm sm:px-4 active:scale-95 hover:bg-white/[0.09]">
+          <Link href={href(span === "month" ? { month: today.slice(0, 7), day: today } : { start: sunday(today), day: today })} scroll={false} className="flex h-11 items-center rounded-2xl border border-white/10 bg-white/[0.05] px-3 text-sm transition sm:px-4 active:scale-95 hover:bg-white/[0.09]">
             Today
           </Link>
-          <Link href={href(step(1))} aria-label={span === "month" ? "Next month" : "Later"} scroll={false} className="flex h-11 w-10 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] active:scale-90 hover:bg-white/[0.09] sm:w-11">
+          <Link href={href(step(1))} aria-label={span === "month" ? "Next month" : "Later"} scroll={false} className="flex h-11 w-10 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] transition active:scale-90 hover:bg-white/[0.09] sm:w-11">
             <ChevronRight size={18} />
           </Link>
         </div>
@@ -223,26 +251,21 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
               href={href(switchTo(x.key))}
               scroll={false}
               aria-current={span === x.key ? "page" : undefined}
-              className={`flex min-h-10 items-center rounded-xl px-2.5 text-sm transition sm:px-3.5 ${span === x.key ? "bg-emerald-300 font-semibold text-emerald-950" : "text-white/65 hover:text-white"}`}
+              className={`flex min-h-10 items-center rounded-xl px-2.5 text-sm transition duration-300 sm:px-3.5 ${span === x.key ? "bg-emerald-300 font-semibold text-emerald-950" : "text-white/65 hover:text-white"}`}
             >
               {x.label}
             </Link>
           ))}
         </nav>
         {isCoach && (
-          <div className="min-w-0 flex-1 sm:flex-none">
-            <CalendarAthletePicker athletes={roster} value={focus ?? ""} query={span === "month" ? `span=month&month=${monthKey(month)}` : `span=${span}&start=${from}`} />
-          </div>
-        )}
-        {isCoach && (
-          <Link href="/team-calendar" className="hidden min-h-11 items-center rounded-2xl border border-emerald-300/30 bg-emerald-300/[0.08] px-4 text-sm text-emerald-100 hover:bg-emerald-300/[0.14] sm:inline-flex">
+          <Link href="/team-calendar" className="ml-auto hidden min-h-11 items-center rounded-2xl border border-emerald-300/30 bg-emerald-300/[0.08] px-4 text-sm text-emerald-100 transition hover:bg-emerald-300/[0.14] sm:inline-flex">
             Team week →
           </Link>
         )}
       </div>
 
       <CalendarBoard
-        key={`${from}:${focus ?? ""}`}
+        key={`${from}:${span}:${focus}`}
         weeks={grid}
         span={span}
         today={today}
@@ -254,32 +277,21 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
         coach={isCoach}
         adders={adders}
       />
+    </>
+  );
 
-      <section key={selected} className="row-in mt-6 rounded-[28px] border border-white/10 bg-white/[0.055] p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-medium">
-            {new Date(`${selected}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" })}
-          </h2>
-          <div className="flex flex-wrap items-center gap-2">
-            {flagBy.get(selected) && <FlagBadge flag={flagBy.get(selected)!} />}
-            {adders.length === 1 && (
-              <Link href={`${adders[0].href}${selected}`} className="flex min-h-11 items-center gap-1 rounded-xl border border-emerald-300/25 bg-emerald-300/10 px-3 text-sm text-emerald-100 hover:bg-emerald-300/20">
-                + Add workout
-              </Link>
-            )}
-          </div>
+  return (
+    <AthleteShell isCoach={isCoach} wide={isCoach || span !== "month"}>
+      {isCoach && rail.length > 1 ? (
+        <div className="flex flex-col gap-5 lg:flex-row lg:gap-8">
+          <aside className="lg:sticky lg:top-6 lg:w-60 lg:shrink-0 lg:self-start">
+            <CalendarRoster athletes={rail} value={focus} base={rosterBase} />
+          </aside>
+          <div className="min-w-0 flex-1">{board}</div>
         </div>
-
-        {!dayItems.length ? (
-          <p className="mt-3 text-sm text-white/55">{selected > today ? "Nothing planned yet." : "Rest day. Nothing planned or recorded."}</p>
-        ) : (
-          <ul className="stagger mt-4 grid gap-2">
-            {dayItems.map((i) => (
-              <WorkoutPeek key={i.id} w={i.peek} />
-            ))}
-          </ul>
-        )}
-      </section>
+      ) : (
+        board
+      )}
     </AthleteShell>
   );
 }

@@ -1,10 +1,12 @@
 "use client";
 
-import { CheckCheck, Copy, Minus, Move, MousePointerClick, Plus, Send, Trash2, X } from "lucide-react";
+import { CheckCheck, CheckCircle2, ChevronDown, ChevronRight, Copy, Minus, Move, MousePointerClick, Plus, Send, Trash2, X } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useState, useTransition, type DragEvent, type TouchEvent as ReactTouchEvent } from "react";
+import { useEffect, useRef, useState, useTransition, type DragEvent, type TouchEvent as ReactTouchEvent } from "react";
+import { flushSync } from "react-dom";
 
-import { FLAG_STYLE } from "@/components/coach/Flags";
+import { FlagBadge, FLAG_STYLE } from "@/components/coach/Flags";
 import { useToast } from "@/components/coach/Toast";
 import { PeekBody, type Peek } from "@/components/calendar/WorkoutPeek";
 import { approveAndSendMany } from "@/app/(coach)/athlete/[id]/workouts/actions";
@@ -17,6 +19,7 @@ export type CalItem = {
   id: string; day: string; sport: string; who: string; text: string; sub: string; done: boolean; movable: boolean; peek: Peek;
   plan: boolean; // a planned workout (not an activity recorded with no plan)
   status: string | null; // the planned workout's status: draft, approved, sent, completed…
+  bars: [number, number][]; // the workout's shape: [share of the time, how hard]
 };
 
 /** Who a "+" on a day can add a workout for; the day (YYYY-MM-DD) is appended to `href`. */
@@ -25,22 +28,37 @@ export type Adder = { name: string; href: string };
 export type Span = "month" | "2weeks" | "week";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const BUBBLE_W = 340;
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86_400_000);
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-const SPORT_EDGE: Record<string, string> = { run: "border-l-emerald-300", bike: "border-l-amber-300", swim: "border-l-sky-300", strength: "border-l-fuchsia-300" };
-// Week spans fill the window: one row (or two) of seven days, sized to the screen so nothing scrolls sideways.
-const ROW_H: Record<Span, string> = {
-  week: "h-[calc(100dvh-21rem)] min-h-[15rem] sm:h-[calc(100dvh-19rem)]",
-  "2weeks": "h-[calc((100dvh-21.5rem)/2)] min-h-[9rem] sm:h-[calc((100dvh-20rem)/2)] sm:min-h-[11rem]",
+
+// Sport colours (whole class names so Tailwind keeps them).
+const TONE: Record<string, { text: string; chip: string; bar: string }> = {
+  run: { text: "text-emerald-200", chip: "bg-emerald-300/[0.12] text-emerald-100 hover:bg-emerald-300/[0.2]", bar: "bg-emerald-300" },
+  bike: { text: "text-amber-200", chip: "bg-amber-300/[0.12] text-amber-50 hover:bg-amber-300/[0.2]", bar: "bg-amber-300" },
+  swim: { text: "text-sky-200", chip: "bg-sky-300/[0.12] text-sky-50 hover:bg-sky-300/[0.2]", bar: "bg-sky-300" },
+  strength: { text: "text-fuchsia-200", chip: "bg-fuchsia-300/[0.12] text-fuchsia-50 hover:bg-fuchsia-300/[0.2]", bar: "bg-fuchsia-300" },
+};
+const toneOf = (sport: string) => TONE[sport] ?? { text: "text-white/70", chip: "bg-white/[0.07] text-white/85 hover:bg-white/[0.12]", bar: "bg-white/60" };
+
+const TILE_H: Record<Span, string> = {
+  week: "min-h-[5.5rem] sm:min-h-[11.5rem]",
+  "2weeks": "min-h-[4.75rem] sm:min-h-[9rem]",
   month: "min-h-14 sm:min-h-24",
 };
 
+const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** Run a state change as a view transition, so workouts glide to where they now belong. */
+function glide(fn: () => void) {
+  const d = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+  if (!d.startViewTransition || reduced()) return fn();
+  d.startViewTransition(() => flushSync(fn));
+}
+
 /**
- * The calendar grid, where the week is planned. Tap a workout for its summary bubble, which also moves,
- * copies, deletes, eases or hardens it, or approves a draft. Drag to move (hold Option/Alt to copy; on a
- * phone, press and hold). Shift- or ⌘-click workouts (or Select in the bubble) to move, copy or delete
- * several at once, keeping their spacing. "+" on a day starts a new workout on it. Athletes can move
+ * The calendar. The grid (a week, two, or a month) is where workouts are dragged between days; tapping a
+ * day opens it underneath with each workout in full and everything that can be done to it: move, copy,
+ * select, delete, ease or harden, approve a draft. Drag to move (Option/Alt to copy; on a phone, press and
+ * hold). Shift- or ⌘-click workouts to act on several at once, keeping their spacing. Athletes can move
  * their own sessions; the rest is for coaches.
  */
 export default function CalendarBoard({
@@ -59,7 +77,9 @@ export default function CalendarBoard({
 }) {
   const router = useRouter();
   const [items, setItems] = useState(initial);
-  const [peek, setPeek] = useState<{ id: string; rect: DOMRect } | null>(null);
+  const [sel, setSel] = useState(selected);
+  const [dir, setDir] = useState<"next" | "prev" | null>(null);
+  const [focus, setFocus] = useState<{ id: string; n: number } | null>(null);
   // Waiting for a day to be tapped: move or copy these workouts there (the earliest lands on the day).
   const [mode, setMode] = useState<{ kind: "move" | "copy"; ids: string[] } | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
@@ -68,62 +88,50 @@ export default function CalendarBoard({
   const [over, setOver] = useState<string | null>(null);
   const [, start] = useTransition();
   const { show, element: toast } = useToast(7000);
-  const bubble = useRef<HTMLDivElement>(null);
   // Touch drag: press and hold a workout, then drag it (phones have no native drag and drop).
   const [touchDrag, setTouchDrag] = useState<{ id: string; text: string; x: number; y: number } | null>(null);
   const hold = useRef<{ id: string; text: string; x: number; y: number; timer: ReturnType<typeof setTimeout> } | null>(null);
   const dragged = useRef(false); // swallow the tap that ends a touch drag
 
-  // A fresh render from the server (after a move, or a new range) replaces the local copy.
-  const [seen, setSeen] = useState(initial);
-  if (seen !== initial) {
-    setSeen(initial);
+  // A fresh render from the server (after a change, or a new range) replaces the local copy.
+  const [seen, setSeen] = useState({ initial, selected });
+  if (seen.initial !== initial || seen.selected !== selected) {
+    setSeen({ initial, selected });
     setItems(initial);
+    if (seen.selected !== selected) setSel(selected);
   }
 
   const expanded = span !== "month";
   const byDay = new Map<string, CalItem[]>();
   for (const i of items) byDay.set(i.day, [...(byDay.get(i.day) ?? []), i]);
-  const open = peek ? items.find((i) => i.id === peek.id) : null;
   const modeItems = mode ? items.filter((i) => mode.ids.includes(i.id)) : [];
   const pickedItems = items.filter((i) => picked.includes(i.id));
   const pickable = (i: CalItem) => coach && i.plan;
   const togglePick = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
-  // Place the bubble under the workout, or above it when there's no room below; keep it on screen.
-  useLayoutEffect(() => {
-    const el = bubble.current;
-    if (!peek || !el) return;
-    const r = peek.rect;
-    const w = Math.min(BUBBLE_W, window.innerWidth - 32);
-    const left = Math.max(16, Math.min(r.left, window.innerWidth - w - 16));
-    // Below the workout if it fits, else above it, else as low as it can sit while staying on screen.
-    const h = el.offsetHeight;
-    const vh = window.innerHeight;
-    const top = r.bottom + 8 + h <= vh - 16 ? r.bottom + 8 : r.top - 8 - h >= 16 ? r.top - 8 - h : Math.max(16, vh - 16 - h);
-    el.style.left = `${left}px`;
-    el.style.top = `${top}px`;
-    el.style.bottom = "";
-    el.style.visibility = "visible";
-  }, [peek]);
+  /** Open a day underneath, sliding in from the side it's on. The address follows, without a reload. */
+  const openDay = (day: string, focusId?: string) => {
+    if (day !== sel) {
+      const d = day > sel ? "next" : "prev";
+      glide(() => {
+        setDir(d);
+        setSel(day);
+      });
+      window.history.replaceState(null, "", `${dayHref}${day}`);
+    }
+    if (focusId) setFocus((f) => ({ id: focusId, n: (f?.n ?? 0) + 1 }));
+  };
 
+  // A tapped workout: bring its card into view and pulse it.
   useEffect(() => {
-    if (!peek) return;
-    const away = (e: PointerEvent) => !bubble.current?.contains(e.target as Node) && !(e.target as HTMLElement).closest?.("[data-chip]") && setPeek(null);
-    const key = (e: KeyboardEvent) => e.key === "Escape" && setPeek(null);
-    // Page scroll or resize closes it; scrolling inside the bubble itself doesn't.
-    const close = (e: Event) => !(e.target instanceof Node && bubble.current?.contains(e.target)) && setPeek(null);
-    document.addEventListener("pointerdown", away);
-    window.addEventListener("keydown", key);
-    window.addEventListener("scroll", close, true);
-    window.addEventListener("resize", close);
-    return () => {
-      document.removeEventListener("pointerdown", away);
-      window.removeEventListener("keydown", key);
-      window.removeEventListener("scroll", close, true);
-      window.removeEventListener("resize", close);
-    };
-  }, [peek]);
+    if (!focus) return;
+    const el = document.querySelector<HTMLElement>(`[data-card="${focus.id}"]`);
+    if (!el) return;
+    el.scrollIntoView({ block: "nearest", behavior: reduced() ? "auto" : "smooth" });
+    el.classList.remove("card-focus");
+    void el.offsetWidth;
+    el.classList.add("card-focus");
+  }, [focus]);
 
   const anyPending = !!mode || picked.length > 0 || !!adding;
   useEffect(() => {
@@ -141,8 +149,13 @@ export default function CalendarBoard({
   useEffect(() => {
     if (!adding) return;
     const away = (e: PointerEvent) => !(e.target as HTMLElement).closest?.("[data-add-menu]") && setAdding(null);
+    const close = () => setAdding(null);
     document.addEventListener("pointerdown", away);
-    return () => document.removeEventListener("pointerdown", away);
+    window.addEventListener("scroll", close, true);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      window.removeEventListener("scroll", close, true);
+    };
   }, [adding]);
 
   const holdStart = (e: ReactTouchEvent, id: string, text: string) => {
@@ -155,7 +168,6 @@ export default function CalendarBoard({
         if (!h) return;
         hold.current = null;
         dragged.current = true;
-        setPeek(null);
         navigator.vibrate?.(12);
         setTouchDrag({ id: h.id, text: h.text, x: h.x, y: h.y });
       }, 380),
@@ -174,7 +186,7 @@ export default function CalendarBoard({
     hold.current = null;
   };
 
-  const setDay = (id: string, day: string) => setItems((xs) => xs.map((x) => (x.id === id ? { ...x, day } : x)));
+  const shift = (moves: { id: string; day: string }[]) => glide(() => setItems((xs) => xs.map((x) => ({ ...x, day: moves.find((m) => m.id === x.id)?.day ?? x.day }))));
 
   const when = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
   // Run a server step with the board marked busy, then pull fresh data.
@@ -193,14 +205,14 @@ export default function CalendarBoard({
   const moveBy = (ids: string[], offset: number) => {
     const ws = items.filter((x) => ids.includes(x.id) && x.movable);
     if (!ws.length || !offset) return;
-    ws.forEach((w) => setDay(w.id, addDays(w.day, offset)));
+    shift(ws.map((w) => ({ id: w.id, day: addDays(w.day, offset) })));
     run(async () => {
       const failed: string[] = [];
       for (const w of ws) {
         const r = await rescheduleWorkout(w.id, addDays(w.day, offset));
         if (!r.ok) {
           failed.push(r.error);
-          setDay(w.id, w.day);
+          shift([{ id: w.id, day: w.day }]);
         }
       }
       const done = ws.length - failed.length;
@@ -213,7 +225,7 @@ export default function CalendarBoard({
         ok: !failed.length,
         onUndo: done
           ? () => {
-              ws.forEach((w) => setDay(w.id, w.day));
+              shift(ws.map((w) => ({ id: w.id, day: w.day })));
               run(async () => {
                 for (const w of ws) await rescheduleWorkout(w.id, w.day);
               });
@@ -257,8 +269,7 @@ export default function CalendarBoard({
     const ws = items.filter((x) => ids.includes(x.id) && x.plan && !x.done);
     if (!ws.length) return;
     const gone = ws.map((w) => w.id);
-    setItems((xs) => xs.filter((x) => !gone.includes(x.id)));
-    setPeek(null);
+    glide(() => setItems((xs) => xs.filter((x) => !gone.includes(x.id))));
     setPicked([]);
     run(async () => {
       const r = await deleteWorkouts(gone);
@@ -358,18 +369,16 @@ export default function CalendarBoard({
       setPicked((p) => (all ? p.filter((x) => !ids.includes(x)) : [...new Set([...p, ...ids])]));
       return;
     }
-    router.push(`${dayHref}${day}`, { scroll: false });
+    openDay(day);
   };
-  const startMode = (kind: "move" | "copy", ids: string[]) => {
-    setPeek(null);
-    setMode({ kind, ids });
-  };
+  const startMode = (kind: "move" | "copy", ids: string[]) => setMode({ kind, ids });
   const addOn = (day: string, rect: DOMRect) => {
     if (adders.length === 1) router.push(`${adders[0].href}${day}`);
     else setAdding({ day, rect });
   };
 
   const fmtDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+  const dayItems = byDay.get(sel) ?? [];
 
   return (
     <>
@@ -398,22 +407,24 @@ export default function CalendarBoard({
         </div>
       )}
 
-      <div className={`mt-4 rounded-[28px] border border-white/10 bg-white/[0.05] backdrop-blur-xl sm:p-3 ${expanded ? "-mx-3 p-1 sm:mx-0" : "p-2"}`}>
-        <div className={`grid-cols-7 pb-1 text-center text-[11px] uppercase tracking-wider text-white/45 grid`}>
-          {WEEKDAYS.map((d) => (
-            <span key={d} className="py-1">
-              <span className="sm:hidden">{d[0]}</span>
-              <span className="hidden sm:inline">{d}</span>
-            </span>
-          ))}
-        </div>
-        <div className="grid gap-1">
+      <div className={`row-in mt-4 ${expanded ? "" : "rounded-[28px] border border-white/10 bg-white/[0.05] p-2 backdrop-blur-xl sm:p-3"}`}>
+        {!expanded && (
+          <div className="grid grid-cols-7 pb-1 text-center text-[11px] uppercase tracking-wider text-white/45">
+            {WEEKDAYS.map((d) => (
+              <span key={d} className="py-1">
+                <span className="sm:hidden">{d[0]}</span>
+                <span className="hidden sm:inline">{d}</span>
+              </span>
+            ))}
+          </div>
+        )}
+        <div className={`grid ${expanded ? "gap-2 sm:gap-3" : "gap-1"}`}>
           {weeks.map((week) => (
-            <div key={week[0]} className="grid grid-cols-7 gap-0.5 sm:gap-1">
+            <div key={week[0]} className={`grid grid-cols-7 ${expanded ? "gap-1 sm:gap-3" : "gap-0.5 sm:gap-1"}`}>
               {week.map((d) => {
                 const list = byDay.get(d) ?? [];
                 const flag = flags[d];
-                const isSel = d === selected;
+                const isSel = d === sel;
                 const isToday = d === today;
                 const dim = month && d.slice(0, 7) !== month;
                 const shown = expanded ? list : list.slice(0, 3);
@@ -434,37 +445,45 @@ export default function CalendarBoard({
                     }}
                     onDragLeave={() => setOver((o) => (o === d ? null : o))}
                     onDrop={(e) => onDrop(e, d)}
-                    className={`group relative flex min-w-0 cursor-pointer flex-col rounded-xl border text-left transition sm:rounded-2xl sm:p-2 ${expanded ? "overflow-hidden p-0.5" : "p-1.5"} ${ROW_H[span]} ${
+                    className={`group relative flex min-w-0 cursor-pointer flex-col border text-left transition duration-300 ease-out ${
+                      expanded ? "rounded-xl p-1 sm:rounded-[20px] sm:p-3" : "rounded-xl p-1.5 sm:rounded-2xl sm:p-2"
+                    } ${TILE_H[span]} ${
                       over === d
-                        ? "border-emerald-300/60 bg-emerald-300/[0.14]"
+                        ? "scale-[1.02] border-emerald-300/70 bg-emerald-300/[0.14]"
                         : mode
-                          ? "border-dashed border-emerald-300/30 hover:bg-emerald-300/[0.08]"
+                          ? "border-dashed border-emerald-300/35 hover:bg-emerald-300/[0.08]"
                           : isSel
-                            ? "border-emerald-300/40 bg-emerald-300/[0.09]"
-                            : "border-transparent hover:border-white/10 hover:bg-white/[0.04]"
+                            ? "border-emerald-300/55 bg-panel shadow-[0_18px_50px_-30px_rgba(110,231,183,0.6)]"
+                            : expanded
+                              ? "border-white/[0.06] bg-white/[0.02] hover:border-white/15 hover:bg-white/[0.04]"
+                              : "border-transparent hover:border-white/10 hover:bg-white/[0.04]"
                     } ${dim ? "opacity-35" : ""}`}
                   >
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="flex items-center gap-2">
-                        <span className={`flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs ${isToday ? "bg-emerald-300 font-semibold text-emerald-950" : "text-white/70"}`}>
+                    <span className="flex items-center justify-between gap-1">
+                      <span className={`flex items-baseline gap-1.5 ${expanded ? "max-sm:flex-col max-sm:items-center max-sm:gap-0 max-sm:w-full" : ""}`}>
+                        {expanded && <span className="text-[10px] uppercase tracking-[0.08em] text-white/50 sm:text-xs">{WEEKDAYS[new Date(`${d}T12:00:00Z`).getUTCDay()]}</span>}
+                        <span
+                          className={`flex items-center justify-center rounded-full transition ${expanded ? "h-7 min-w-7 px-1 text-sm font-semibold sm:text-lg" : "h-6 min-w-6 px-1 text-xs"} ${
+                            isToday ? "bg-emerald-300 font-semibold text-emerald-950" : expanded ? "text-white" : "text-white/70"
+                          }`}
+                        >
                           {+d.slice(8)}
                         </span>
                       </span>
-                      <span className="flex items-center gap-1">
+                      <span className={`flex items-center gap-1 ${expanded ? "max-sm:hidden" : ""}`}>
                         {flag && flag !== "unknown" && <span className={`h-2 w-2 rounded-full ${FLAG_STYLE[flag].dot}`} title={FLAG_STYLE[flag].label} />}
                         {adders.length > 0 && !mode && (
                           <button
                             type="button"
-                            data-chip
                             aria-label={`Add a workout on ${fmtDay(d)}`}
                             title="Add a workout"
                             onClick={(e) => {
                               e.stopPropagation();
                               addOn(d, e.currentTarget.getBoundingClientRect());
                             }}
-                            className={`flex h-6 w-6 items-center justify-center rounded-full text-white/45 transition hover:bg-emerald-300/15 hover:text-emerald-100 ${expanded ? "max-sm:hidden sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100" : "hidden sm:flex sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"}`}
+                            className="hidden h-7 w-7 items-center justify-center rounded-full text-white/45 transition hover:bg-emerald-300/15 hover:text-emerald-100 sm:flex sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
                           >
-                            <Plus size={14} aria-hidden />
+                            <Plus size={15} aria-hidden />
                           </button>
                         )}
                       </span>
@@ -479,51 +498,56 @@ export default function CalendarBoard({
                       </span>
                     )}
 
-                    <span className={`mt-1 min-w-0 content-start gap-0.5 sm:gap-1 ${expanded ? "grid flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none]" : "hidden sm:grid"}`}>
-                      {shown.map((i) => (
-                        <button
-                          key={i.id}
-                          type="button"
-                          data-chip
-                          draggable={i.movable}
-                          onDragStart={(e) => {
-                            setPeek(null);
-                            e.dataTransfer.effectAllowed = coach ? "copyMove" : "move";
-                            e.dataTransfer.setData("text/plain", i.id);
-                          }}
-                          onDragEnd={() => setOver(null)}
-                          onTouchStart={i.movable ? (e) => holdStart(e, i.id, i.text) : undefined}
-                          onTouchMove={i.movable ? holdMove : undefined}
-                          onTouchEnd={i.movable ? holdEnd : undefined}
-                          onContextMenu={i.movable ? (e) => e.preventDefault() : undefined}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (dragged.current) return void (dragged.current = false);
-                            if (mode) return tapDay(d);
-                            if ((e.shiftKey || e.metaKey || e.ctrlKey) && pickable(i)) {
-                              setPeek(null);
-                              return togglePick(i.id);
-                            }
-                            const rect = e.currentTarget.getBoundingClientRect();
-                            setPeek((p) => (p?.id === i.id ? null : { id: i.id, rect }));
-                          }}
-                          aria-expanded={peek?.id === i.id}
-                          title={i.movable ? "Tap for details. Drag (or press and hold on a phone) to move." : undefined}
-                          className={`min-w-0 rounded-md border border-l-2 px-1.5 py-0.5 text-left text-[11px] transition ${SPORT_EDGE[i.sport] ?? ""} ${
-                            i.done ? "border-white/5 bg-white/[0.08] text-white/75" : "border-emerald-300/25 text-emerald-100 hover:bg-emerald-300/[0.08]"
-                          } ${i.movable ? "cursor-grab select-none [-webkit-touch-callout:none] active:cursor-grabbing" : ""} ${touchDrag?.id === i.id ? "opacity-40" : ""} ${peek?.id === i.id ? "ring-1 ring-emerald-300/60" : ""} ${picked.includes(i.id) ? "ring-2 ring-emerald-300 bg-emerald-300/[0.15]" : ""} ${i.status === "draft" ? "border-dashed" : ""} ${expanded ? "px-1 py-1 text-[9px] leading-tight sm:px-1.5 sm:text-xs" : ""}`}
-                        >
-                          {expanded ? (
-                            <span className="pointer-events-none block">
-                              {i.who && <span className="block truncate font-semibold text-white/70">{i.who}</span>}
-                              <span className="line-clamp-3 overflow-hidden [overflow-wrap:normal] [word-break:normal] sm:line-clamp-2">{i.text}</span>
-                            </span>
-                          ) : (
-                            <span className="pointer-events-none block truncate">{i.who ? `${i.who} · ` : ""}{i.text}</span>
-                          )}
-                          {expanded && i.sub && <span className="pointer-events-none mt-0.5 block truncate text-[9px] text-white/50 sm:text-[11px]">{i.sub}</span>}
-                        </button>
-                      ))}
+                    <span className={`min-w-0 content-start ${expanded ? "mt-1.5 grid flex-1 gap-1 sm:mt-3 sm:gap-1.5" : "mt-1 hidden gap-1 sm:grid"}`}>
+                      {shown.map((i) => {
+                        const tone = toneOf(i.sport);
+                        return (
+                          <button
+                            key={i.id}
+                            type="button"
+                            draggable={i.movable}
+                            onDragStart={(e) => {
+                              e.dataTransfer.effectAllowed = coach ? "copyMove" : "move";
+                              e.dataTransfer.setData("text/plain", i.id);
+                            }}
+                            onDragEnd={() => setOver(null)}
+                            onTouchStart={i.movable ? (e) => holdStart(e, i.id, i.text) : undefined}
+                            onTouchMove={i.movable ? holdMove : undefined}
+                            onTouchEnd={i.movable ? holdEnd : undefined}
+                            onContextMenu={i.movable ? (e) => e.preventDefault() : undefined}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (dragged.current) return void (dragged.current = false);
+                              if (mode) return tapDay(d);
+                              if ((e.shiftKey || e.metaKey || e.ctrlKey) && pickable(i)) return togglePick(i.id);
+                              openDay(d, i.id);
+                            }}
+                            style={{ viewTransitionName: `c-${i.id}` }}
+                            title={i.movable ? `${i.text}. Drag to move${coach ? ", Option-drag to copy" : ""}.` : i.text}
+                            className={`relative min-w-0 rounded-lg text-left transition duration-200 ${
+                              i.done ? "bg-white/[0.06] text-white/70 hover:bg-white/[0.1]" : tone.chip
+                            } ${i.status === "draft" ? "outline-dashed outline-1 -outline-offset-1 outline-white/30" : ""} ${
+                              i.movable ? "cursor-grab select-none [-webkit-touch-callout:none] active:cursor-grabbing" : ""
+                            } ${touchDrag?.id === i.id ? "opacity-40" : ""} ${picked.includes(i.id) ? "ring-2 ring-emerald-300" : ""} ${
+                              expanded ? "max-sm:h-2 max-sm:rounded-full px-0 py-0 sm:px-2.5 sm:py-2" : "px-1.5 py-0.5 text-[11px]"
+                            }`}
+                          >
+                            {expanded ? (
+                              <span className={`pointer-events-none max-sm:sr-only sm:block ${i.done ? "" : ""}`}>
+                                {i.who && <span className="block truncate text-[11px] font-semibold text-white/70">{i.who}</span>}
+                                <span className="flex items-start gap-1 text-[13px] font-medium leading-snug">
+                                  {i.done && <CheckCircle2 size={13} className="mt-0.5 shrink-0 text-emerald-300" aria-hidden />}
+                                  <span className="line-clamp-2">{i.text}</span>
+                                </span>
+                                {i.sub && <span className="mt-0.5 block truncate text-[11px] opacity-60">{i.sub}</span>}
+                              </span>
+                            ) : (
+                              <span className="pointer-events-none block truncate">{i.who ? `${i.who} · ` : ""}{i.text}</span>
+                            )}
+                            {expanded && <span aria-hidden className={`absolute inset-0 rounded-full sm:hidden ${i.done ? "bg-white/50" : tone.bar} ${i.status === "draft" ? "opacity-50" : ""}`} />}
+                          </button>
+                        );
+                      })}
                       {list.length > shown.length && <span className="px-1 text-[11px] text-white/45">+{list.length - shown.length} more</span>}
                     </span>
                   </div>
@@ -532,57 +556,35 @@ export default function CalendarBoard({
             </div>
           ))}
         </div>
-        <div className={`flex flex-wrap gap-x-4 gap-y-1 px-2 pb-1 text-[11px] text-white/50 ${expanded ? "pt-1.5 sm:pt-3" : "pt-3"}`}>
-          <span className={`items-center gap-1.5 ${expanded ? "hidden sm:flex" : "flex"}`}><span className="h-2 w-2 rounded-full border border-emerald-200/80" /> Planned</span>
-          <span className={`items-center gap-1.5 ${expanded ? "hidden sm:flex" : "flex"}`}><span className="h-2 w-2 rounded-full bg-white/70" /> Completed</span>
-          {Object.keys(flags).length > 0 && <span className={`items-center gap-1.5 ${expanded ? "hidden sm:flex" : "flex"}`}><span className="h-2 w-2 rounded-full bg-emerald-300" /> Readiness</span>}
-          {items.some((i) => i.movable) && (
-            <span>
-              <span className="hidden sm:inline">{coach ? "Drag to move · Option-drag to copy · Shift-click to select several · + on a day to add" : "Drag a planned workout to move it."}</span>
-              <span className="sm:hidden">{expanded ? "Press and hold a workout, then drag it to move it." : "Switch to Week or 2 weeks to drag workouts."}</span>
-            </span>
-          )}
-        </div>
+        {items.some((i) => i.movable) && (
+          <p className="hidden px-2 pt-3 text-[11px] text-white/45 sm:block">
+            {coach ? "Drag to move · Option-drag to copy · Shift-click to select several · + on a day to add" : "Drag a planned workout to move it."}
+          </p>
+        )}
       </div>
 
-      {open && (
-        <div
-          ref={bubble}
-          role="dialog"
-          aria-label={`${open.peek.title} summary`}
-          style={{ visibility: "hidden", left: 0, top: 0, width: `min(${BUBBLE_W}px, calc(100vw - 32px))` }}
-          className="row-in fixed z-[65] max-h-[70vh] overflow-y-auto rounded-2xl border border-emerald-300/20 bg-[#0c1512]/95 p-4 shadow-2xl shadow-black/50 backdrop-blur-xl"
-        >
-          <div className="mb-3 flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="font-medium">
-                {open.peek.who && <span className="text-white/55">{open.peek.who} · </span>}
-                {open.peek.title}
-              </p>
-              <p className="text-xs text-white/55">{[open.peek.sport, fmtDay(open.day), open.peek.badge.label].join(" · ")}</p>
-            </div>
-            <button type="button" onClick={() => setPeek(null)} aria-label="Close" className="-mr-2 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white/50 hover:text-white">
-              <X size={16} aria-hidden />
-            </button>
-          </div>
-          <BubbleActions
-            item={open}
-            coach={coach}
-            busy={busy}
-            onMove={() => startMode("move", [open.id])}
-            onCopy={() => startMode("copy", [open.id])}
-            onSelect={() => {
-              togglePick(open.id);
-              setPeek(null);
-            }}
-            selected={picked.includes(open.id)}
-            onDelete={() => remove([open.id])}
-            onApprove={() => approve([open.id])}
-            onAdjust={(dir, pct) => adjust(open.id, dir, pct)}
-          />
-          <PeekBody w={open.peek} />
-        </div>
-      )}
+      <DayPanel
+        day={sel}
+        dir={dir}
+        today={today}
+        items={dayItems}
+        flag={flags[sel]}
+        coach={coach}
+        busy={busy}
+        adders={adders}
+        picked={picked}
+        onAdd={(rect) => addOn(sel, rect)}
+        onMove={(id) => startMode("move", [id])}
+        onCopy={(id) => startMode("copy", [id])}
+        onSelect={togglePick}
+        onDelete={(id) => remove([id])}
+        onApprove={(id) => approve([id])}
+        onAdjust={adjust}
+        holdStart={holdStart}
+        holdMove={holdMove}
+        holdEnd={holdEnd}
+      />
+
       {touchDrag && (
         <div
           aria-hidden
@@ -634,53 +636,167 @@ function BarButton({ icon: Icon, label, onClick, disabled, danger }: { icon: typ
   );
 }
 
-/** What can be done to a workout from its bubble. Coaches: everything; athletes: move their own. */
-function BubbleActions({
-  item, coach, busy, selected, onMove, onCopy, onSelect, onDelete, onApprove, onAdjust,
-}: {
-  item: CalItem; coach: boolean; busy: boolean; selected: boolean;
-  onMove: () => void; onCopy: () => void; onSelect: () => void; onDelete: () => void; onApprove: () => void;
-  onAdjust: (dir: "easier" | "harder", pct: 5 | 10) => void;
-}) {
-  if (!item.plan || (!coach && !item.movable)) return null;
-  const small = "flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-white/10 px-2 text-xs text-white/80 transition hover:bg-white/[0.07] disabled:opacity-40";
+type CardActions = {
+  coach: boolean; busy: boolean; picked: string[];
+  onMove: (id: string) => void; onCopy: (id: string) => void; onSelect: (id: string) => void; onDelete: (id: string) => void; onApprove: (id: string) => void;
+  onAdjust: (id: string, dir: "easier" | "harder", pct: 5 | 10) => void;
+  holdStart: (e: ReactTouchEvent, id: string, text: string) => void; holdMove: (e: ReactTouchEvent) => void; holdEnd: () => void;
+};
+
+/** The open day, under the grid: each workout in full, with what can be done to it. */
+function DayPanel({
+  day, dir, today, items, flag, adders, onAdd, ...actions
+}: CardActions & { day: string; dir: "next" | "prev" | null; today: string; items: CalItem[]; flag?: Flag; adders: Adder[]; onAdd: (rect: DOMRect) => void }) {
+  const label = new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
   return (
-    <div className="mb-3 grid gap-2 border-b border-white/10 pb-3">
-      {coach && item.status === "draft" && (
-        <button type="button" disabled={busy} onClick={onApprove} className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-300 text-sm font-semibold text-emerald-950 disabled:opacity-50">
-          <Send size={15} aria-hidden /> Approve & send
-        </button>
-      )}
-      <div className={`grid gap-2 ${coach ? "grid-cols-4" : "grid-cols-1"}`}>
-        {item.movable && (
-          <button type="button" disabled={busy} onClick={onMove} className={small}>
-            <Move size={14} aria-hidden /> Move
-          </button>
-        )}
-        {coach && (
-          <>
-            <button type="button" disabled={busy} onClick={onCopy} className={small}>
-              <Copy size={14} aria-hidden /> Copy
-            </button>
-            <button type="button" onClick={onSelect} className={`${small} ${selected ? "border-emerald-300/50 text-emerald-100" : ""}`}>
-              {selected ? <CheckCheck size={14} aria-hidden /> : <MousePointerClick size={14} aria-hidden />} {selected ? "Selected" : "Select"}
-            </button>
-            {!item.done && (
-              <button type="button" disabled={busy} onClick={onDelete} className={`${small} border-red-300/20 text-red-200 hover:bg-red-300/10`}>
-                <Trash2 size={14} aria-hidden /> Delete
+    <section aria-label={label} className="mt-5 overflow-hidden rounded-[28px] border border-white/10 bg-panel/80 p-4 backdrop-blur-xl sm:mt-6 sm:p-6" style={{ viewTransitionName: "day-panel" }}>
+      <div key={day} className={dir === "next" ? "day-in-next" : dir === "prev" ? "day-in-prev" : "row-in"}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-medium sm:text-xl">
+            {label}
+            {day === today && <span className="ml-2 text-sm font-normal text-emerald-200">Today</span>}
+          </h2>
+          <div className="flex flex-wrap items-center gap-2">
+            {flag && <FlagBadge flag={flag} />}
+            {adders.length > 0 && (
+              <button
+                type="button"
+                onClick={(e) => onAdd(e.currentTarget.getBoundingClientRect())}
+                className="flex min-h-11 items-center gap-1.5 rounded-xl border border-dashed border-white/20 px-3.5 text-sm text-white/80 transition hover:border-emerald-300/40 hover:bg-emerald-300/[0.08] hover:text-emerald-50"
+              >
+                <Plus size={15} aria-hidden /> Add workout
               </button>
             )}
-          </>
+          </div>
+        </div>
+
+        {!items.length ? (
+          <p className="mt-4 text-sm text-white/55">{day > today ? "Nothing planned yet." : "Rest day. Nothing planned or recorded."}</p>
+        ) : (
+          <ul className="stagger mt-4 grid gap-3">
+            {items.map((i) => (
+              <DayCard key={i.id} item={i} {...actions} />
+            ))}
+          </ul>
         )}
       </div>
-      {coach && !item.done && item.sport !== "strength" && (
-        <div className="grid grid-cols-4 gap-2" role="group" aria-label="Adjust intensity">
-          <button type="button" disabled={busy} onClick={() => onAdjust("easier", 10)} className={small} title="10% easier"><Minus size={12} aria-hidden />10%</button>
-          <button type="button" disabled={busy} onClick={() => onAdjust("easier", 5)} className={small} title="5% easier"><Minus size={12} aria-hidden />5%</button>
-          <button type="button" disabled={busy} onClick={() => onAdjust("harder", 5)} className={small} title="5% harder"><Plus size={12} aria-hidden />5%</button>
-          <button type="button" disabled={busy} onClick={() => onAdjust("harder", 10)} className={small} title="10% harder"><Plus size={12} aria-hidden />10%</button>
+    </section>
+  );
+}
+
+function DayCard({ item: i, coach, busy, picked, onMove, onCopy, onSelect, onDelete, onApprove, onAdjust, holdStart, holdMove, holdEnd }: CardActions & { item: CalItem }) {
+  const [steps, setSteps] = useState(false);
+  const tone = toneOf(i.sport);
+  const p = i.peek;
+  const state = i.done ? "Done" : i.status === "draft" ? "Draft" : i.status === "sent" ? "On the watch" : i.status === "approved" ? "Scheduled" : p.badge.label;
+  const canAct = i.plan && (coach || i.movable);
+  const btn = "flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-white/10 px-3 text-sm text-white/85 transition hover:bg-white/[0.07] active:scale-[0.97] disabled:opacity-40";
+  const hasSteps = !p.unplanned && !p.sealed && (p.lines.length > 0 || !!p.description);
+
+  return (
+    <li
+      data-card={i.id}
+      style={{ viewTransitionName: `d-${i.id}` }}
+      className={`rounded-[22px] border bg-white/[0.03] transition duration-300 ${picked.includes(i.id) ? "border-emerald-300/60" : "border-white/[0.08]"} ${
+        i.status === "draft" ? "border-dashed" : ""
+      }`}
+    >
+      <div className="flex flex-wrap gap-x-6 gap-y-4 p-4 sm:p-5">
+        <div className="min-w-0 flex-[1_1_320px]">
+          <p className={`text-[13px] font-medium ${tone.text}`}>
+            {[p.who, p.sport, p.time, state].filter(Boolean).join(" · ")}
+          </p>
+          <h3
+            className={`mt-1 text-lg font-semibold leading-snug sm:text-xl ${i.movable ? "select-none [-webkit-touch-callout:none]" : ""}`}
+            onTouchStart={i.movable ? (e) => holdStart(e, i.id, i.text) : undefined}
+            onTouchMove={i.movable ? holdMove : undefined}
+            onTouchEnd={i.movable ? holdEnd : undefined}
+          >
+            {i.text}
+          </h3>
+          {(p.minutes || p.hardMinutes >= 8) && !p.unplanned && (
+            <p className="mt-1 text-sm text-white/55">{[p.minutes && `About ${p.minutes} min`, !p.sealed && p.hardMinutes >= 8 && `${p.hardMinutes} min hard`].filter(Boolean).join(" · ")}</p>
+          )}
+
+          {i.bars.length > 1 && !p.sealed && (
+            <div aria-hidden className="mt-4 flex h-12 items-end gap-[2px]">
+              {i.bars.map(([w, h], n) => (
+                <span key={n} className={`bar-grow rounded-[3px] ${i.done ? "bg-white/50" : tone.bar}`} style={{ flexGrow: w, flexBasis: 0, height: `${Math.max(6, h * 100)}%`, opacity: 0.35 + h * 0.6, animationDelay: `${Math.min(n * 12, 360)}ms` }} />
+              ))}
+            </div>
+          )}
+
+          {p.actual && p.actual.length > 0 && (
+            <div className="mt-4 grid gap-1.5">
+              {p.actual.map((a) => (
+                <Link key={a.href} href={a.href} className="flex min-h-11 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-sm transition hover:bg-white/[0.09]">
+                  <CheckCircle2 size={15} className="shrink-0 text-emerald-300" aria-hidden />
+                  <span className="min-w-0 flex-1 text-white/80">{a.facts.join(" · ") || "Recorded"}</span>
+                  <ChevronRight size={14} className="shrink-0 text-white/40" aria-hidden />
+                </Link>
+              ))}
+            </div>
+          )}
+
+          {hasSteps && (
+            <>
+              <button type="button" onClick={() => setSteps((s) => !s)} aria-expanded={steps} className="mt-3 flex min-h-11 items-center gap-1 text-sm text-white/65 transition hover:text-white">
+                <ChevronDown size={15} className={`transition duration-300 ${steps ? "rotate-180" : ""}`} aria-hidden /> {steps ? "Hide details" : "Details"}
+              </button>
+              <div className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${steps ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
+                <div className="overflow-hidden">
+                  <div className="pt-1">
+                    <PeekBody w={{ ...p, actual: [], time: null, minutes: null, hardMinutes: 0 }} />
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
         </div>
-      )}
-    </div>
+
+        <div className="flex min-w-[13rem] flex-[0_1_15rem] flex-col gap-2">
+          {canAct && coach && i.status === "draft" && (
+            <button type="button" disabled={busy} onClick={() => onApprove(i.id)} className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-300 text-sm font-semibold text-emerald-950 transition active:scale-[0.97] disabled:opacity-50">
+              <Send size={15} aria-hidden /> Approve & send
+            </button>
+          )}
+          {canAct && (
+            <div className={`grid gap-2 ${coach ? "grid-cols-2" : "grid-cols-1"}`}>
+              {i.movable && (
+                <button type="button" disabled={busy} onClick={() => onMove(i.id)} className={btn}>
+                  <Move size={14} aria-hidden /> Move
+                </button>
+              )}
+              {coach && (
+                <>
+                  <button type="button" disabled={busy} onClick={() => onCopy(i.id)} className={btn}>
+                    <Copy size={14} aria-hidden /> Copy
+                  </button>
+                  <button type="button" onClick={() => onSelect(i.id)} className={`${btn} ${picked.includes(i.id) ? "border-emerald-300/50 text-emerald-100" : ""}`}>
+                    {picked.includes(i.id) ? <CheckCheck size={14} aria-hidden /> : <MousePointerClick size={14} aria-hidden />} {picked.includes(i.id) ? "Selected" : "Select"}
+                  </button>
+                  {!i.done && (
+                    <button type="button" disabled={busy} onClick={() => onDelete(i.id)} className={`${btn} border-red-300/20 text-red-200 hover:bg-red-300/10`}>
+                      <Trash2 size={14} aria-hidden /> Delete
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+          {canAct && coach && !i.done && i.sport !== "strength" && (
+            <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Adjust intensity">
+              <button type="button" disabled={busy} onClick={() => onAdjust(i.id, "easier", 10)} className={`${btn} px-1 text-xs`} title="10% easier"><Minus size={12} aria-hidden />10%</button>
+              <button type="button" disabled={busy} onClick={() => onAdjust(i.id, "easier", 5)} className={`${btn} px-1 text-xs`} title="5% easier"><Minus size={12} aria-hidden />5%</button>
+              <button type="button" disabled={busy} onClick={() => onAdjust(i.id, "harder", 5)} className={`${btn} px-1 text-xs`} title="5% harder"><Plus size={12} aria-hidden />5%</button>
+              <button type="button" disabled={busy} onClick={() => onAdjust(i.id, "harder", 10)} className={`${btn} px-1 text-xs`} title="10% harder"><Plus size={12} aria-hidden />10%</button>
+            </div>
+          )}
+          <Link href={p.href} className="flex min-h-11 items-center justify-center gap-1 rounded-xl bg-white/[0.07] px-3 text-sm font-medium text-white transition hover:bg-white/[0.12] active:scale-[0.97]">
+            {p.unplanned ? "Open activity" : "Open full workout"} <ChevronRight size={14} aria-hidden />
+          </Link>
+        </div>
+      </div>
+    </li>
   );
 }
