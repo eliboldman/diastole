@@ -75,10 +75,13 @@ export default function CalendarBoard({
     const r = peek.rect;
     const w = Math.min(BUBBLE_W, window.innerWidth - 32);
     const left = Math.max(16, Math.min(r.left, window.innerWidth - w - 16));
-    const above = r.bottom + 8 + el.offsetHeight > window.innerHeight && r.top - 8 - el.offsetHeight > 0;
+    // Below the workout if it fits, else above it, else as low as it can sit while staying on screen.
+    const h = el.offsetHeight;
+    const vh = window.innerHeight;
+    const top = r.bottom + 8 + h <= vh - 16 ? r.bottom + 8 : r.top - 8 - h >= 16 ? r.top - 8 - h : Math.max(16, vh - 16 - h);
     el.style.left = `${left}px`;
-    el.style.top = above ? "" : `${r.bottom + 8}px`;
-    el.style.bottom = above ? `${window.innerHeight - r.top + 8}px` : "";
+    el.style.top = `${top}px`;
+    el.style.bottom = "";
     el.style.visibility = "visible";
   }, [peek]);
 
@@ -86,7 +89,8 @@ export default function CalendarBoard({
     if (!peek) return;
     const away = (e: PointerEvent) => !bubble.current?.contains(e.target as Node) && !(e.target as HTMLElement).closest?.("[data-chip]") && setPeek(null);
     const key = (e: KeyboardEvent) => e.key === "Escape" && setPeek(null);
-    const close = () => setPeek(null);
+    // Page scroll or resize closes it; scrolling inside the bubble itself doesn't.
+    const close = (e: Event) => !(e.target instanceof Node && bubble.current?.contains(e.target)) && setPeek(null);
     document.addEventListener("pointerdown", away);
     window.addEventListener("keydown", key);
     window.addEventListener("scroll", close, true);
