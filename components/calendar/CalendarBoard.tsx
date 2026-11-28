@@ -673,12 +673,12 @@ function BubbleActions({
           </>
         )}
       </div>
-      {coach && !item.done && (
+      {coach && !item.done && item.sport !== "strength" && (
         <div className="grid grid-cols-4 gap-2" role="group" aria-label="Adjust intensity">
-          <button type="button" disabled={busy} onClick={() => onAdjust("easier", 10)} className={small}><Minus size={12} aria-hidden />10%</button>
-          <button type="button" disabled={busy} onClick={() => onAdjust("easier", 5)} className={small}><Minus size={12} aria-hidden />5%</button>
-          <button type="button" disabled={busy} onClick={() => onAdjust("harder", 5)} className={small}><Plus size={12} aria-hidden />5%</button>
-          <button type="button" disabled={busy} onClick={() => onAdjust("harder", 10)} className={small}><Plus size={12} aria-hidden />10%</button>
+          <button type="button" disabled={busy} onClick={() => onAdjust("easier", 10)} className={small} title="10% easier"><Minus size={12} aria-hidden />10%</button>
+          <button type="button" disabled={busy} onClick={() => onAdjust("easier", 5)} className={small} title="5% easier"><Minus size={12} aria-hidden />5%</button>
+          <button type="button" disabled={busy} onClick={() => onAdjust("harder", 5)} className={small} title="5% harder"><Plus size={12} aria-hidden />5%</button>
+          <button type="button" disabled={busy} onClick={() => onAdjust("harder", 10)} className={small} title="10% harder"><Plus size={12} aria-hidden />10%</button>
         </div>
       )}
     </div>
