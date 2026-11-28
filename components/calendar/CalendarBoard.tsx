@@ -374,7 +374,7 @@ export default function CalendarBoard({
   return (
     <>
       {mode && (
-        <div className="mt-4 flex items-center gap-3 rounded-2xl border border-emerald-300/30 bg-emerald-300/[0.08] px-4 py-2 text-sm text-emerald-50">
+        <div className="row-in fixed inset-x-3 top-3 z-[60] mx-auto flex max-w-xl items-center gap-3 rounded-2xl border border-emerald-300/40 bg-[#0c1512]/95 px-4 py-2 text-sm text-emerald-50 shadow-2xl backdrop-blur-xl">
           {mode.kind === "copy" ? <Copy size={16} className="shrink-0 text-emerald-200" aria-hidden /> : <Move size={16} className="shrink-0 text-emerald-200" aria-hidden />}
           <span className="min-w-0 flex-1">
             {modeItems.length === 1
@@ -387,7 +387,7 @@ export default function CalendarBoard({
         </div>
       )}
       {!mode && picked.length > 0 && (
-        <div className="sticky top-2 z-[55] mt-4 flex flex-wrap items-center gap-2 rounded-2xl border border-emerald-300/30 bg-[#0c1512]/95 px-3 py-2 text-sm shadow-xl backdrop-blur-xl">
+        <div className="row-in fixed inset-x-3 top-3 z-[60] mx-auto flex max-w-2xl flex-wrap items-center gap-2 rounded-2xl border border-emerald-300/40 bg-[#0c1512]/95 px-3 py-2 text-sm shadow-2xl backdrop-blur-xl">
           <span className="px-1 font-medium">{plural(pickedItems.length, "workout")} selected</span>
           <span className="flex-1" />
           <BarButton icon={Move} label="Move" onClick={() => startMode("move", picked)} disabled={busy || !pickedItems.some((i) => i.movable)} />
@@ -565,7 +565,6 @@ export default function CalendarBoard({
               <X size={16} aria-hidden />
             </button>
           </div>
-          <PeekBody w={open.peek} />
           <BubbleActions
             item={open}
             coach={coach}
@@ -581,6 +580,7 @@ export default function CalendarBoard({
             onApprove={() => approve([open.id])}
             onAdjust={(dir, pct) => adjust(open.id, dir, pct)}
           />
+          <PeekBody w={open.peek} />
         </div>
       )}
       {touchDrag && (
@@ -645,7 +645,7 @@ function BubbleActions({
   if (!item.plan || (!coach && !item.movable)) return null;
   const small = "flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-white/10 px-2 text-xs text-white/80 transition hover:bg-white/[0.07] disabled:opacity-40";
   return (
-    <div className="mt-3 grid gap-2 border-t border-white/10 pt-3">
+    <div className="mb-3 grid gap-2 border-b border-white/10 pb-3">
       {coach && item.status === "draft" && (
         <button type="button" disabled={busy} onClick={onApprove} className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-300 text-sm font-semibold text-emerald-950 disabled:opacity-50">
           <Send size={15} aria-hidden /> Approve & send
