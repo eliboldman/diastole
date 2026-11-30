@@ -20,6 +20,7 @@ const KIND_LABEL: Record<string, string> = {
   quest: "Rest day quest",
   boss: "Boss defeated",
   purchase: "Store",
+  bonus: "Coach bonus",
 };
 
 export default async function GritPage() {
