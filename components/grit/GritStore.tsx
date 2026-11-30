@@ -16,6 +16,10 @@ const TABS: Category[] = ["sticker", "jersey", "helmet", "aura", "theme", "abili
 const SHORT: Record<Category, string> = { sticker: "Stickers", jersey: "Jerseys", helmet: "Helmets", aura: "Auras", theme: "Themes", ability: "Abilities" };
 const isGear = (c: Category): c is GearSlot => c === "jersey" || c === "helmet" || c === "aura";
 
+const COLLECTION_NOTE: Record<string, string> = {
+  "Petersen Family Band": "Bluegrass from Branson, in honor of Matt on guitar. Fiddle, banjo, mandolin, bass, dobro and the whole band.",
+};
+
 /** The store: pick a shelf, buy with grit, put gear on. Gear previews on your own avatar first. */
 export default function GritStore({ balance, owned, gear, look }: { balance: number; owned: Record<string, number>; gear: Gear; look: unknown }) {
   const router = useRouter();
@@ -60,6 +64,11 @@ export default function GritStore({ balance, owned, gear, look }: { balance: num
     });
 
   const items = ITEMS.filter((i) => i.category === tab);
+  // Themed collections get their own heading under the regular items.
+  const groups: { title: string | null; items: Item[] }[] = [
+    { title: null, items: items.filter((i) => !i.collection) },
+    ...[...new Set(items.map((i) => i.collection).filter((c): c is string => Boolean(c)))].map((c) => ({ title: c, items: items.filter((i) => i.collection === c) })),
+  ].filter((g) => g.items.length);
   const previewLook = { ...(look && typeof look === "object" ? look : {}), gear: trying };
 
   return (
@@ -103,79 +112,89 @@ export default function GritStore({ balance, owned, gear, look }: { balance: num
       {tab === "theme" && <p className="mt-3 px-1 text-sm text-white/55">Once it&apos;s yours, pick it in <Link href="/account/settings#appearance" className="text-emerald-200 hover:underline">Settings → Appearance</Link>.</p>}
       {tab === "sticker" && <p className="mt-3 px-1 text-sm text-white/55">Yours to send in any pod, from the Stickers sheet. Everyone sees them.</p>}
 
-      <ul className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-        {items.map((item, i) => {
-          const qty = owned[item.id] ?? 0;
-          const have = qty > 0;
-          const slot = isGear(item.category) ? item.category : null;
-          const wearing = slot ? gear[slot] === keyOf(item.id) : false;
-          const afford = balance >= item.price;
-          const full = item.category === "ability" && qty >= (item.max ?? 1);
-          return (
-            <li
-              key={item.id}
-              className={`row-in relative flex flex-col rounded-[22px] border p-3 transition ${wearing ? "border-emerald-300/40 bg-emerald-300/[0.08]" : "border-white/10 bg-white/[0.05]"} ${justBought === item.id ? "success-pop" : ""}`}
-              style={{ animationDelay: `${i * 30}ms` }}
-            >
-              <button
-                type="button"
-                onClick={() => slot && setTrying((g) => ({ ...g, [slot]: keyOf(item.id) }))}
-                disabled={!slot}
-                aria-label={slot ? `Try on ${item.name}` : undefined}
-                className="flex aspect-[4/3] items-center justify-center rounded-2xl bg-black/20 disabled:cursor-default"
-              >
-                <ItemArt item={item} size={84} />
-              </button>
-              <p className="mt-2 flex items-center gap-1.5 text-sm font-medium">
-                <span className="min-w-0 truncate">{item.name}</span>
-                {item.rarity === "rare" && <span className="shrink-0 rounded-full border border-amber-300/30 bg-amber-300/10 px-1.5 text-[10px] font-semibold uppercase tracking-wider text-amber-100">Rare</span>}
-              </p>
-              <p className="mt-0.5 line-clamp-3 text-xs text-white/55">{item.blurb}</p>
-              <div className="mt-auto pt-3">
-                {slot && have ? (
+      {groups.map((g) => (
+        <div key={g.title ?? "all"}>
+          {g.title && (
+            <div className="mt-6 px-1">
+              <h3 className="text-sm font-medium text-amber-100">{g.title}</h3>
+              <p className="mt-0.5 text-xs text-white/50">{COLLECTION_NOTE[g.title] ?? "A themed set."}</p>
+            </div>
+          )}
+          <ul className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+            {g.items.map((item, i) => {
+              const qty = owned[item.id] ?? 0;
+              const have = qty > 0;
+              const slot = isGear(item.category) ? item.category : null;
+              const wearing = slot ? gear[slot] === keyOf(item.id) : false;
+              const afford = balance >= item.price;
+              const full = item.category === "ability" && qty >= (item.max ?? 1);
+              return (
+                <li
+                  key={item.id}
+                  className={`row-in relative flex flex-col rounded-[22px] border p-3 transition ${wearing ? "border-emerald-300/40 bg-emerald-300/[0.08]" : "border-white/10 bg-white/[0.05]"} ${justBought === item.id ? "success-pop" : ""}`}
+                  style={{ animationDelay: `${i * 30}ms` }}
+                >
                   <button
                     type="button"
-                    disabled={pending}
-                    onClick={() => wear(slot, wearing ? null : keyOf(item.id))}
-                    className={`flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border text-sm transition active:scale-95 disabled:opacity-60 ${wearing ? "border-emerald-300/40 text-emerald-100" : "border-white/15 text-white/80 hover:bg-white/[0.06]"}`}
+                    onClick={() => slot && setTrying((g) => ({ ...g, [slot]: keyOf(item.id) }))}
+                    disabled={!slot}
+                    aria-label={slot ? `Try on ${item.name}` : undefined}
+                    className="flex aspect-[4/3] items-center justify-center rounded-2xl bg-black/20 disabled:cursor-default"
                   >
-                    {wearing ? (
-                      <>
-                        <Check size={14} aria-hidden /> Wearing
-                      </>
-                    ) : busy === `${slot}:${keyOf(item.id)}` ? (
-                      "…"
-                    ) : (
-                      "Wear"
-                    )}
+                    <ItemArt item={item} size={84} />
                   </button>
-                ) : have && item.category !== "ability" ? (
-                  <p className="flex min-h-10 items-center justify-center gap-1.5 text-sm text-emerald-200">
-                    <Check size={14} aria-hidden /> Yours
+                  <p className="mt-2 flex items-center gap-1.5 text-sm font-medium">
+                    <span className="min-w-0 truncate">{item.name}</span>
+                    {item.rarity === "rare" && <span className="shrink-0 rounded-full border border-amber-300/30 bg-amber-300/10 px-1.5 text-[10px] font-semibold uppercase tracking-wider text-amber-100">Rare</span>}
                   </p>
-                ) : item.exclusive ? (
-                  <p className="flex min-h-10 items-center justify-center rounded-xl border border-dashed border-amber-300/25 text-center text-xs text-amber-100/80">Boss reward</p>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={pending || !afford || full}
-                    onClick={() => buy(item)}
-                    aria-label={`Buy ${item.name} for ${item.price} grit`}
-                    className="flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-emerald-300/30 bg-emerald-300/10 text-sm font-medium text-emerald-50 transition active:scale-95 hover:bg-emerald-300/20 disabled:border-white/10 disabled:bg-white/[0.03] disabled:text-white/40"
-                  >
-                    {busy === item.id ? "…" : full ? "Full" : (
-                      <>
-                        <GritMark size={13} /> {item.price}
-                      </>
+                  <p className="mt-0.5 line-clamp-3 text-xs text-white/55">{item.blurb}</p>
+                  <div className="mt-auto pt-3">
+                    {slot && have ? (
+                      <button
+                        type="button"
+                        disabled={pending}
+                        onClick={() => wear(slot, wearing ? null : keyOf(item.id))}
+                        className={`flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border text-sm transition active:scale-95 disabled:opacity-60 ${wearing ? "border-emerald-300/40 text-emerald-100" : "border-white/15 text-white/80 hover:bg-white/[0.06]"}`}
+                      >
+                        {wearing ? (
+                          <>
+                            <Check size={14} aria-hidden /> Wearing
+                          </>
+                        ) : busy === `${slot}:${keyOf(item.id)}` ? (
+                          "…"
+                        ) : (
+                          "Wear"
+                        )}
+                      </button>
+                    ) : have && item.category !== "ability" ? (
+                      <p className="flex min-h-10 items-center justify-center gap-1.5 text-sm text-emerald-200">
+                        <Check size={14} aria-hidden /> Yours
+                      </p>
+                    ) : item.exclusive ? (
+                      <p className="flex min-h-10 items-center justify-center rounded-xl border border-dashed border-amber-300/25 text-center text-xs text-amber-100/80">Boss reward</p>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={pending || !afford || full}
+                        onClick={() => buy(item)}
+                        aria-label={`Buy ${item.name} for ${item.price} grit`}
+                        className="flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-emerald-300/30 bg-emerald-300/10 text-sm font-medium text-emerald-50 transition active:scale-95 hover:bg-emerald-300/20 disabled:border-white/10 disabled:bg-white/[0.03] disabled:text-white/40"
+                      >
+                        {busy === item.id ? "…" : full ? "Full" : (
+                          <>
+                            <GritMark size={13} /> {item.price}
+                          </>
+                        )}
+                      </button>
                     )}
-                  </button>
-                )}
-                {item.category === "ability" && qty > 0 && <p className="mt-1.5 text-center text-xs text-white/55">You have {qty}{item.max ? ` of ${item.max}` : ""}</p>}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+                    {item.category === "ability" && qty > 0 && <p className="mt-1.5 text-center text-xs text-white/55">You have {qty}{item.max ? ` of ${item.max}` : ""}</p>}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
       <p className="mt-3 px-1 text-xs text-white/45">
         {tab === "ability" ? "Streak shields appear on your streaks when a missed day ends one. Kudos boosts are on each pod's page." : CATEGORY_LABEL[tab] + " are just for fun. Nothing here changes your training."}
       </p>

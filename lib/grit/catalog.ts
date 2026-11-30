@@ -13,6 +13,7 @@ export type Item = {
   rarity: Rarity;
   max?: number; // abilities: how many you can hold
   exclusive?: boolean; // boss reward: can't be bought, only earned by defeating a boss
+  collection?: string; // a themed set, shown under its own heading on its shelf
 };
 
 // Jersey: torso colors on the 3D avatar. pattern: solid | band (chest band) | split (top/bottom) | hoops.
@@ -58,6 +59,15 @@ export const ITEMS: Item[] = [
   { id: "sticker:g_comet", category: "sticker", name: "Comet tail", blurb: "Gone before you saw them.", price: 180, rarity: "rare" },
   { id: "sticker:g_aurora", category: "sticker", name: "Northern lights", blurb: "A session so good the sky noticed.", price: 180, rarity: "rare" },
   { id: "sticker:g_laurel", category: "sticker", name: "Laurels", blurb: "For the day it all came together.", price: 220, rarity: "rare" },
+  // Petersen Family Band collection: a bluegrass family band from Branson, in honor of Matt (guitar)
+  { id: "sticker:g_pb_flatpick", category: "sticker", name: "Flatpick", blurb: "Matt's guitar. Flatpicked, never flat-footed.", price: 80, rarity: "common", collection: "Petersen Family Band" },
+  { id: "sticker:g_pb_fiddle", category: "sticker", name: "Fiddle tune", blurb: "Double stops, double days.", price: 80, rarity: "common", collection: "Petersen Family Band" },
+  { id: "sticker:g_pb_banjo", category: "sticker", name: "Banjo roll", blurb: "Forward roll, forward progress.", price: 80, rarity: "common", collection: "Petersen Family Band" },
+  { id: "sticker:g_pb_mandolin", category: "sticker", name: "Mando chop", blurb: "Chop on the backbeat, spin at 90 rpm.", price: 80, rarity: "common", collection: "Petersen Family Band" },
+  { id: "sticker:g_pb_bass", category: "sticker", name: "Upright bass", blurb: "Holding down the low end. Zone 2 forever.", price: 80, rarity: "common", collection: "Petersen Family Band" },
+  { id: "sticker:g_pb_dobro", category: "sticker", name: "Dobro slide", blurb: "Smooth as steel on strings.", price: 80, rarity: "common", collection: "Petersen Family Band" },
+  { id: "sticker:g_pb_shoes", category: "sticker", name: "Travelin' shoes", blurb: "Laced up and headed down the road.", price: 200, rarity: "rare", collection: "Petersen Family Band" },
+  { id: "sticker:g_pb_family", category: "sticker", name: "Family band", blurb: "Everybody on stage, everybody in harmony.", price: 260, rarity: "rare", collection: "Petersen Family Band" },
   // Avatar gear
   { id: "jersey:mint_band", category: "jersey", name: "Mint band", blurb: "Dark kit, one bright stripe.", price: 140, rarity: "common" },
   { id: "jersey:midnight", category: "jersey", name: "Midnight", blurb: "Quiet, fast, mostly dark.", price: 140, rarity: "common" },

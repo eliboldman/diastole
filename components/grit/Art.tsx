@@ -22,6 +22,77 @@ export function GritMark({ size = 18, className = "" }: { size?: number; classNa
   );
 }
 
+
+// Petersen Family Band collection (bluegrass, Branson): the band's instruments, drawn here. No logos or photos.
+const GUITAR = (
+  <>
+    <rect x="22.6" y="4" width="2.8" height="15" fill="#78350f" />
+    <rect x="21.4" y="2" width="5.2" height="4.5" rx="1" fill="#451a03" />
+    <circle cx="24" cy="22" r="7" fill="#d97706" />
+    <circle cx="24" cy="33" r="9.5" fill="#d97706" />
+    <circle cx="24" cy="27.5" r="2.8" fill="#3b1f0e" />
+    <rect x="20.5" y="35.5" width="7" height="1.6" rx=".8" fill="#451a03" />
+    <path d="M23.4 5v31M24.6 5v31" stroke="#fde68a" strokeWidth=".5" opacity=".8" />
+  </>
+);
+const FIDDLE_BODY = "M24 14c-6 0-8 3-7 7 1 2-1 3-1 5s2 3 1 5c-1 4 1 8 7 8s8-4 7-8c-1-2 1-3 1-5s-2-3-1-5c1-4-1-7-7-7z";
+const FIDDLE = (
+  <>
+    <path d={FIDDLE_BODY} fill="#b45309" />
+    <rect x="23" y="5" width="2" height="11" fill="#1c1917" />
+    <circle cx="24" cy="4.5" r="1.8" fill="#1c1917" />
+    <path d="M20.5 24.5c1 1 0 2 1 3M27.5 24.5c-1 1 0 2-1 3" stroke="#1c1917" strokeWidth=".9" fill="none" strokeLinecap="round" />
+    <path d="M22.5 33h3l-.5 4h-2z" fill="#1c1917" />
+    <path d="M23.5 6v28M24.5 6v28" stroke="#fde68a" strokeWidth=".4" opacity=".8" />
+  </>
+);
+const BANJO = (
+  <>
+    <path d="M26 22 39 6.5l2 1.8-13 15.5z" fill="#78350f" />
+    <rect x="38" y="3" width="5" height="5.5" rx="1" transform="rotate(40 40.5 5.75)" fill="#451a03" />
+    <circle cx="33.5" cy="13.5" r="1" fill="#e7e5e4" />
+    <circle cx="21" cy="30" r="11" fill="#f5f5f4" stroke="#a16207" strokeWidth="2.6" />
+    {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
+      <circle key={a} cx={21 + 12.4 * Math.cos((a * Math.PI) / 180)} cy={30 + 12.4 * Math.sin((a * Math.PI) / 180)} r=".9" fill="#e7e5e4" />
+    ))}
+    <path d="M18 36.5h6" stroke="#57534e" strokeWidth="1.6" strokeLinecap="round" />
+    <path d="M20.4 36 40 7.6M21.6 36.4 40.8 8.4" stroke="#57534e" strokeWidth=".45" />
+  </>
+);
+const MANDOLIN = (
+  <>
+    <rect x="22.8" y="5" width="2.4" height="13" fill="#78350f" />
+    <rect x="21.4" y="2" width="5.2" height="5.5" rx="1.2" fill="#451a03" />
+    <path d="M24 16c7 0 11 6 11 13s-5 11-11 11-11-4-11-11 4-13 11-13z" fill="#9a3412" />
+    <ellipse cx="24" cy="29" rx="7.5" ry="8.5" fill="#ea580c" />
+    <ellipse cx="24" cy="27.5" rx="2.4" ry="3.2" fill="#3b1f0e" />
+    <rect x="21" y="34" width="6" height="1.4" rx=".7" fill="#451a03" />
+    <path d="M23.4 6v29M24.6 6v29" stroke="#fde68a" strokeWidth=".45" opacity=".8" />
+  </>
+);
+const DOBRO = (
+  <>
+    <rect x="22.6" y="4" width="2.8" height="15" fill="#1c1917" />
+    <rect x="21.4" y="2" width="5.2" height="4.5" rx="1" fill="#0c0a09" />
+    <circle cx="24" cy="22" r="7" fill="#7c2d12" />
+    <circle cx="24" cy="33" r="9.5" fill="#7c2d12" />
+    <circle cx="21" cy="20" r="1.4" fill="#cbd5e1" />
+    <circle cx="27" cy="20" r="1.4" fill="#cbd5e1" />
+    <circle cx="24" cy="32" r="6" fill="#cbd5e1" />
+    <circle cx="24" cy="32" r="3.6" fill="#94a3b8" />
+    {[0, 60, 120, 180, 240, 300].map((a) => (
+      <path key={a} d={`M24 32 L${24 + 5.6 * Math.cos((a * Math.PI) / 180)} ${32 + 5.6 * Math.sin((a * Math.PI) / 180)}`} stroke="#e2e8f0" strokeWidth=".6" />
+    ))}
+    <path d="M23.4 5v31M24.6 5v31" stroke="#f8fafc" strokeWidth=".5" opacity=".85" />
+  </>
+);
+const NOTE = (x: number, y: number, c: string) => (
+  <g>
+    <ellipse cx={x} cy={y} rx="2.3" ry="1.7" transform={`rotate(-20 ${x} ${y})`} fill={c} />
+    <path d={`M${x + 2} ${y - 0.5}V${y - 8}c1.5 1 3 2 3 4`} stroke={c} strokeWidth="1.2" fill="none" strokeLinecap="round" />
+  </g>
+);
+
 const STICKERS: Record<string, ReactNode> = {
   g_sprout: (
     <>
@@ -97,6 +168,78 @@ const STICKERS: Record<string, ReactNode> = {
       ))}
       <circle cx="24" cy="24" r="5" fill="#fde68a" />
       <path d="M20 38h8" stroke="#fde68a" strokeWidth="2.4" strokeLinecap="round" />
+    </>
+  ),  g_pb_flatpick: (
+    <>
+      <circle cx="24" cy="24" r="21" fill="#2a1a0f" />
+      <g transform="rotate(-28 24 24)">{GUITAR}</g>
+      <path d="M33.5 34.5c3-.8 6 .2 7.5 1.4-.4 2.2-2.6 4.6-4.4 5.3-1.6-1.4-3.2-4.2-3.1-6.7z" fill="#f472b6" />
+    </>
+  ),
+  g_pb_fiddle: (
+    <>
+      <circle cx="24" cy="24" r="21" fill="#1f1209" />
+      <g transform="rotate(-22 24 24)">{FIDDLE}</g>
+      <path d="M9 38 39 11" stroke="#e7e5e4" strokeWidth="1.3" strokeLinecap="round" />
+      <rect x="7" y="36.5" width="4" height="3" rx=".8" transform="rotate(-42 9 38)" fill="#451a03" />
+    </>
+  ),
+  g_pb_banjo: (
+    <>
+      <circle cx="24" cy="24" r="21" fill="#10202a" />
+      {BANJO}
+    </>
+  ),
+  g_pb_mandolin: (
+    <>
+      <circle cx="24" cy="24" r="21" fill="#24140c" />
+      <g transform="rotate(24 24 24)">{MANDOLIN}</g>
+      <path d="M9 17l4 2M8 22h4.5M9 27l4-2" stroke="#fdba74" strokeWidth="1.4" strokeLinecap="round" />
+    </>
+  ),
+  g_pb_bass: (
+    <>
+      <circle cx="24" cy="24" r="21" fill="#1a1410" />
+      <path d="M24 15c-7 0-10 3-9 8 1 2-1 4-1 6s2 3 1 5c-1 5 2 8 9 8s10-3 9-8c-1-2 1-3 1-5s-2-4-1-6c1-5-2-8-9-8z" fill="#92400e" />
+      <rect x="22.8" y="4" width="2.4" height="12" fill="#1c1917" />
+      <circle cx="24" cy="4.2" r="2" fill="#1c1917" />
+      <path d="M19.5 26c1.2 1.2 0 2.4 1.2 3.6M28.5 26c-1.2 1.2 0 2.4-1.2 3.6" stroke="#1c1917" strokeWidth="1" fill="none" strokeLinecap="round" />
+      <rect x="20" y="31" width="8" height="1.5" rx=".7" fill="#fde68a" />
+      <path d="M24 42v4" stroke="#a8a29e" strokeWidth="1.4" strokeLinecap="round" />
+      <rect x="22.6" y="16" width="2.8" height="15" rx="1" fill="#1c1917" />
+      <path d="M23.2 6v34M24.8 6v34" stroke="#fde68a" strokeWidth=".35" opacity=".6" />
+      {NOTE(9.5, 33, "#fbbf24")}
+    </>
+  ),
+  g_pb_dobro: (
+    <>
+      <circle cx="24" cy="24" r="21" fill="#0f1d24" />
+      <g transform="rotate(62 24 24)">{DOBRO}</g>
+      <rect x="26.5" y="18.2" width="11" height="3.2" rx="1.6" transform="rotate(62 32 19.8)" fill="#e2e8f0" stroke="#64748b" strokeWidth=".6" />
+    </>
+  ),
+  g_pb_shoes: (
+    <>
+      <circle cx="24" cy="24" r="21" fill="#132a1f" />
+      <path d="M9 39.5h30" stroke="#2f4f3f" strokeWidth="2" strokeDasharray="4 3" />
+      <path d="M10 31c0-4 3-7 7-7h5c2 0 3 2 5 3l6 3c3 1.5 6 2 7 4 1 2 0 3.5-2 3.5H12c-1.5 0-2-1-2-2z" fill="#34d399" />
+      <rect x="9" y="34" width="31" height="3" rx="1.5" fill="#ecfdf5" />
+      <path d="M21 26.5l2.5 2.5M24 25.8l2.5 2.5M27 27.2l2 2" stroke="#065f46" strokeWidth="1.2" strokeLinecap="round" />
+      <path d="M4.5 27h4M3.5 31h4.5" stroke="#6ee7b7" strokeWidth="1.3" strokeLinecap="round" opacity=".7" />
+      {NOTE(31, 17, "#fde68a")}
+      {NOTE(38, 22, "#fde68a")}
+    </>
+  ),
+  g_pb_family: (
+    <>
+      <circle cx="24" cy="24" r="21" fill="#2a1f08" />
+      <circle cx="24" cy="24" r="19.5" fill="none" stroke="#fbbf24" strokeWidth="1.4" />
+      <g transform="translate(3 9) scale(.6) rotate(-24 24 24)">{GUITAR}</g>
+      <g transform="translate(17 9) scale(.6) rotate(24 24 24)">{FIDDLE}</g>
+      <g transform="translate(10 15) scale(.6)">{BANJO}</g>
+      {NOTE(11, 19, "#fde68a")}
+      {NOTE(34, 15, "#fde68a")}
+      <path d="M15 40h18" stroke="#fde68a" strokeWidth="2" strokeLinecap="round" />
     </>
   ),
 };
