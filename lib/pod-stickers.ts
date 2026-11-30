@@ -118,14 +118,14 @@ export const STORE_STICKERS: Sticker[] = (
     ["g_aurora", "🌌", "Northern lights"],
     ["g_laurel", "🏅", "Laurels"],
     // Petersen Family Band collection
-    ["g_pb_flatpick", "🎸", "Flatpick"],
-    ["g_pb_fiddle", "🎻", "Fiddle tune"],
-    ["g_pb_banjo", "🪕", "Banjo roll"],
-    ["g_pb_mandolin", "🎶", "Mando chop"],
-    ["g_pb_bass", "🎼", "Upright bass"],
-    ["g_pb_dobro", "🎸", "Dobro slide"],
-    ["g_pb_shoes", "👟", "Travelin' shoes"],
-    ["g_pb_family", "🎶", "Family band"],
+    ["g_pb_flatpick", "🎸", "Matt's Flatpick"],
+    ["g_pb_fiddle", "🎻", "Sister on Fiddle"],
+    ["g_pb_banjo", "🪕", "Banjo Roll"],
+    ["g_pb_mandolin", "🎶", "Mando Chop"],
+    ["g_pb_bass", "🎼", "Mom's Upright"],
+    ["g_pb_dobro", "🎸", "Honorary Petersen"],
+    ["g_pb_shoes", "👟", "Travelin' Shoes"],
+    ["g_pb_family", "🎶", "Seven-Part Harmony"],
   ] as const
 ).map(([key, emoji, label]) => ({ key, emoji, label, tone: "props" as const, art: true }));
 

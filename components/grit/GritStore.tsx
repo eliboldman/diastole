@@ -17,7 +17,7 @@ const SHORT: Record<Category, string> = { sticker: "Stickers", jersey: "Jerseys"
 const isGear = (c: Category): c is GearSlot => c === "jersey" || c === "helmet" || c === "aura";
 
 const COLLECTION_NOTE: Record<string, string> = {
-  "Petersen Family Band": "Bluegrass from Branson, in honor of Matt on guitar. Fiddle, banjo, mandolin, bass, dobro and the whole band.",
+  "Petersen Family Band": "Bluegrass from Branson, approved by Matt himself: guitar player, triathlete, outnumbered by sisters.",
 };
 
 /** The store: pick a shelf, buy with grit, put gear on. Gear previews on your own avatar first. */
