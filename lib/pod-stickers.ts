@@ -118,6 +118,19 @@ export const STORE_STICKERS: Sticker[] = (
     ["g_aurora", "🌌", "Northern lights"],
     ["g_laurel", "🏅", "Laurels"],
     ["g_xmas_shoes", "🎄", "Christmas shoes"],
+    // Roast Shelf collection (heckles)
+    ["g_rs_zone2", "🫀", "Zone 2 (Allegedly)", "heckle"],
+    ["g_rs_aero", "💸", "All Gear, No Idea", "heckle"],
+    ["g_rs_stoplight", "🚦", "Auto-Pause Hero", "heckle"],
+    ["g_rs_swim", "🛟", "Technically Freestyle", "heckle"],
+    ["g_rs_legday", "🕸️", "Strength: Marked Done", "heckle"],
+    ["g_rs_taper", "😤", "Taper Tantrum", "heckle"],
+    ["g_rs_headwind", "🌬️", "Headwind Both Ways", "heckle"],
+    ["g_rs_t1", "🥪", "T1 Picnic", "heckle"],
+    ["g_rs_coach", "👁️", "Coach Saw That", "heckle"],
+    ["g_rs_nostart", "⌚", "Didn't Hit Start", "heckle"],
+    ["g_rs_grandma", "👵", "Passed by Grandma", "heckle"],
+    ["g_rs_bonk", "🍌", "Bonk Royale", "heckle"],
     // Petersen Family Band collection
     ["g_pb_flatpick", "🎸", "Matt's Flatpick"],
     ["g_pb_fiddle", "🎻", "Sister on Fiddle"],
@@ -128,7 +141,7 @@ export const STORE_STICKERS: Sticker[] = (
     ["g_pb_shoes", "👟", "Travelin' Shoes"],
     ["g_pb_family", "🎶", "Seven-Part Harmony"],
   ] as const
-).map(([key, emoji, label]) => ({ key, emoji, label, tone: "props" as const, art: true }));
+).map(([key, emoji, label, tone]: readonly string[]) => ({ key, emoji, label, tone: (tone ?? "props") as Tone, art: true }));
 
 export const ALL_STICKERS: Record<string, Sticker> = {
   ...Object.fromEntries([...ALWAYS, ...Object.values(SPORT).flat(), ...STORE_STICKERS].map((s) => [s.key, s])),

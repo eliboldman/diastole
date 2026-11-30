@@ -17,6 +17,7 @@ const SHORT: Record<Category, string> = { sticker: "Stickers", jersey: "Jerseys"
 const isGear = (c: Category): c is GearSlot => c === "jersey" || c === "helmet" || c === "aura";
 
 const COLLECTION_NOTE: Record<string, string> = {
+  "Roast Shelf": "Pointed, petty, and sent with love. Mostly. Buy one, aim it at a pod-mate.",
   "Petersen Family Band": "Bluegrass from Branson, approved by Matt himself: guitar player, triathlete, outnumbered by sisters.",
 };
 

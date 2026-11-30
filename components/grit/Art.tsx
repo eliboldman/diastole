@@ -169,7 +169,8 @@ const STICKERS: Record<string, ReactNode> = {
       <circle cx="24" cy="24" r="5" fill="#fde68a" />
       <path d="M20 38h8" stroke="#fde68a" strokeWidth="2.4" strokeLinecap="round" />
     </>
-  ),  g_xmas_shoes: (
+  ),
+  g_xmas_shoes: (
     <>
       <circle cx="24" cy="24" r="21" fill="#0f2a1c" />
       {[[12, 11], [33, 9], [39, 18], [8, 20], [22, 7]].map(([x, y]) => (
@@ -183,6 +184,157 @@ const STICKERS: Record<string, ReactNode> = {
       <ellipse cx="35" cy="21" rx="3" ry="1.6" transform="rotate(30 35 21)" fill="#16a34a" />
       <circle cx="33" cy="22.5" r="1.4" fill="#ef4444" />
       <circle cx="34.6" cy="23.4" r="1.2" fill="#b91c1c" />
+    </>
+  ),
+  // Roast Shelf: pointed, petty, sent with love.
+  g_rs_zone2: (
+    <>
+      <circle cx="24" cy="24" r="21" fill="#2a0f12" />
+      <path d="M24 38s-14-8.4-14-17.8A7.8 7.8 0 0 1 24 15.6a7.8 7.8 0 0 1 14 4.6C38 29.6 24 38 24 38z" fill="#ef4444" />
+      <text x="24" y="29" textAnchor="middle" fontSize="11" fontWeight="800" fill="#fff" fontFamily="system-ui, sans-serif">172</text>
+      <text x="24" y="12" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="#fde68a" fontFamily="system-ui, sans-serif">{"\u201cZ2\u201d"}</text>
+      <path d="M7 31l3-3M41 31l-3-3M8 24h3M40 24h-3" stroke="#fca5a5" strokeWidth="1.4" strokeLinecap="round" />
+    </>
+  ),
+  g_rs_aero: (
+    <>
+      <circle cx="24" cy="24" r="21" fill="#141a24" />
+      <circle cx="14" cy="30" r="7" fill="none" stroke="#e2e8f0" strokeWidth="2" />
+      <circle cx="34" cy="30" r="7" fill="#334155" stroke="#e2e8f0" strokeWidth="2" />
+      <path d="M14 30l7-10h12l1 10M21 20l-2-4M33 20l3-3h4" stroke="#38bdf8" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M21 30h13" stroke="#38bdf8" strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M36 17l2 4" stroke="#94a3b8" strokeWidth="1" />
+      <rect x="32.5" y="20.5" width="11" height="6" rx="1.2" transform="rotate(18 38 23.5)" fill="#fde047" />
+      <text x="38" y="25.6" textAnchor="middle" fontSize="4.2" fontWeight="800" fill="#422006" transform="rotate(18 38 23.5)" fontFamily="system-ui, sans-serif">$12K</text>
+      <text x="16" y="13" textAnchor="middle" fontSize="7" fontWeight="800" fill="#f87171" fontFamily="system-ui, sans-serif">?</text>
+    </>
+  ),
+  g_rs_stoplight: (
+    <>
+      <circle cx="24" cy="24" r="21" fill="#15181c" />
+      <rect x="17" y="8" width="14" height="30" rx="4" fill="#27272a" stroke="#52525b" strokeWidth="1" />
+      <circle cx="24" cy="14.5" r="4" fill="#ef4444" />
+      <circle cx="24" cy="23" r="4" fill="#3f3f46" />
+      <circle cx="24" cy="31.5" r="4" fill="#3f3f46" />
+      <path d="M22.6 12.6v3.8M25.4 12.6v3.8" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M24 38v5" stroke="#52525b" strokeWidth="2.4" />
+      <path d="M34 13c3 1 5 3 5.5 6M14 13c-3 1-5 3-5.5 6" stroke="#fca5a5" strokeWidth="1.4" fill="none" strokeLinecap="round" opacity=".7" />
+    </>
+  ),
+  g_rs_swim: (
+    <>
+      <circle cx="24" cy="24" r="21" fill="#0c2a3a" />
+      <path d="M22 26V12M22 12l-2-3M22 12l0-4M22 12l2-3.5M22 12l3.5-1.5" stroke="#fcd9b6" strokeWidth="2.6" strokeLinecap="round" />
+      <rect x="9" y="24" width="30" height="4" rx="2" transform="rotate(-12 24 26)" fill="#f472b6" />
+      <path d="M3.9 30c4 0 6-3 10-3s6 3 10 3 6-3 10-3 6 3 10.2 3A21 21 0 0 1 3.9 30z" fill="#38bdf8" />
+      <path d="M8 36c3 0 4-2 8-2s5 2 8 2 5-2 8-2 5 2 8 2" stroke="#bae6fd" strokeWidth="1.4" fill="none" strokeLinecap="round" />
+      <circle cx="31" cy="19" r="1.1" fill="#bae6fd" />
+      <circle cx="34" cy="15" r="1.5" fill="#bae6fd" />
+      <circle cx="13" cy="17" r="1.2" fill="#bae6fd" />
+    </>
+  ),
+  g_rs_legday: (
+    <>
+      <circle cx="24" cy="24" r="21" fill="#1c1c22" />
+      <rect x="12" y="23" width="24" height="3" rx="1.5" fill="#71717a" />
+      <rect x="9" y="17" width="5" height="15" rx="1.5" fill="#3f3f46" />
+      <rect x="34" y="17" width="5" height="15" rx="1.5" fill="#3f3f46" />
+      <path d="M14 23V11M14 23l6-11M14 23l10-6M14 23h11M14 15c2 0 3.5-.5 4.5-1.6M14 19c2.5 0 5-1 7.4-3M17.5 23c0-1.5.4-2.6 1.1-3.5" stroke="#d4d4d8" strokeWidth=".7" fill="none" opacity=".8" />
+      <path d="M31 26v5" stroke="#d4d4d8" strokeWidth=".6" />
+      <circle cx="31" cy="32.2" r="1.8" fill="#09090b" stroke="#a1a1aa" strokeWidth=".6" />
+      <path d="M29.6 31.6l-1.4-1M32.4 31.6l1.4-1M29.6 32.8l-1.5.7M32.4 32.8l1.5.7" stroke="#a1a1aa" strokeWidth=".6" />
+      <path d="M10 35h28" stroke="#3f3f46" strokeWidth="1" strokeDasharray="1.5 2" />
+      <text x="24" y="41.5" textAnchor="middle" fontSize="5" fontWeight="700" fill="#a1a1aa" fontFamily="system-ui, sans-serif">MARKED DONE</text>
+    </>
+  ),
+  g_rs_taper: (
+    <>
+      <circle cx="24" cy="24" r="21" fill="#2a1a08" />
+      <circle cx="24" cy="26" r="12" fill="#fbbf24" />
+      <path d="M16.5 21.5l5 2M31.5 21.5l-5 2" stroke="#78350f" strokeWidth="2" strokeLinecap="round" />
+      <circle cx="19.5" cy="25" r="1.4" fill="#78350f" />
+      <circle cx="28.5" cy="25" r="1.4" fill="#78350f" />
+      <rect x="18.5" y="29.5" width="11" height="4" rx="1" fill="#fff" stroke="#78350f" strokeWidth="1" />
+      <path d="M21.3 29.5v4M24 29.5v4M26.7 29.5v4" stroke="#78350f" strokeWidth=".7" />
+      <path d="M12 12c-2-2 0-4 2-3 0-2 3-2 3 0M34 9c0-2 3-2 3 0 2-1 4 1 2 3" stroke="#d6d3d1" strokeWidth="1.4" fill="none" strokeLinecap="round" />
+    </>
+  ),
+  g_rs_headwind: (
+    <>
+      <circle cx="24" cy="24" r="21" fill="#0f1f2a" />
+      <path d="M6 18h13c3 0 3-4 0-4M6 23h16" stroke="#bae6fd" strokeWidth="2" fill="none" strokeLinecap="round" />
+      <path d="M42 30H29c-3 0-3 4 0 4M42 25H26" stroke="#bae6fd" strokeWidth="2" fill="none" strokeLinecap="round" />
+      <path d="M19 23l3 0M16 20.5l3 2.5-3 2.5" stroke="#bae6fd" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M32 27.5l-3 2.5 3 2.5" stroke="#bae6fd" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="24" cy="13" r="2.4" fill="#fcd34d" />
+      <path d="M24 15.5l-1 6 3 3M23 18l-3 2M23.5 18l3.5 1" stroke="#fcd34d" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+      <text x="24" y="42" textAnchor="middle" fontSize="5" fontWeight="700" fill="#7dd3fc" fontFamily="system-ui, sans-serif">BOTH WAYS</text>
+    </>
+  ),
+  g_rs_t1: (
+    <>
+      <circle cx="24" cy="24" r="21" fill="#1f2a12" />
+      <circle cx="33" cy="15" r="7" fill="#f8fafc" stroke="#475569" strokeWidth="1.2" />
+      <path d="M33 10.5V15l3 2" stroke="#0f172a" strokeWidth="1.4" fill="none" strokeLinecap="round" />
+      <path d="M31.5 7.2h3" stroke="#475569" strokeWidth="1.6" strokeLinecap="round" />
+      <path d="M9 28c0-6 6-9 13-9s13 3 13 9z" fill="#d97706" />
+      <path d="M8 29.5c3 1.5 5-1 7 0s4 1.5 6 0 4-1 6 0 5 1.5 8 0" stroke="#4ade80" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+      <rect x="9" y="31" width="26" height="3" rx="1" fill="#ef4444" />
+      <rect x="9" y="34" width="26" height="2" rx="1" fill="#fde047" />
+      <path d="M9 37h26c0 2-2 3-4 3H13c-2 0-4-1-4-3z" fill="#d97706" />
+      <path d="M38 33h3M38 37h4" stroke="#bef264" strokeWidth="1.2" strokeLinecap="round" opacity=".6" />
+    </>
+  ),
+  g_rs_coach: (
+    <>
+      <circle cx="24" cy="24" r="21" fill="#0f2420" />
+      <path d="M6 22c5-8 11-11 18-11s13 3 18 11c-5 8-11 11-18 11S11 30 6 22z" fill="#ecfdf5" />
+      <circle cx="24" cy="22" r="7" fill="#10b981" />
+      <circle cx="24" cy="22" r="3.4" fill="#022c22" />
+      <circle cx="26" cy="20" r="1.2" fill="#fff" />
+      <path d="M8 15l4 2M40 15l-4 2M24 8V5M15 10l-1.5-2.5M33 10l1.5-2.5" stroke="#6ee7b7" strokeWidth="1.4" strokeLinecap="round" />
+      <text x="24" y="42" textAnchor="middle" fontSize="7" fontWeight="800" fill="#6ee7b7" fontFamily="system-ui, sans-serif">6:40/mi</text>
+    </>
+  ),
+  g_rs_nostart: (
+    <>
+      <circle cx="24" cy="24" r="21" fill="#18181b" />
+      <rect x="18" y="5" width="12" height="9" rx="2" fill="#3f3f46" />
+      <rect x="18" y="34" width="12" height="9" rx="2" fill="#3f3f46" />
+      <circle cx="24" cy="24" r="11" fill="#09090b" stroke="#71717a" strokeWidth="2" />
+      <text x="24" y="27" textAnchor="middle" fontSize="8" fontWeight="800" fill="#f8fafc" fontFamily="ui-monospace, monospace">0:00</text>
+      <path d="M36.5 20.5v7" stroke="#71717a" strokeWidth="2.4" strokeLinecap="round" />
+      <path d="M33 9l7 7M40 9l-7 7" stroke="#ef4444" strokeWidth="2.4" strokeLinecap="round" />
+    </>
+  ),
+  g_rs_grandma: (
+    <>
+      <circle cx="24" cy="24" r="21" fill="#2a1f08" />
+      <circle cx="24" cy="24" r="19.5" fill="none" stroke="#fbbf24" strokeWidth="1.4" />
+      <circle cx="16" cy="22" r="3" fill="#e5e7eb" />
+      <circle cx="32" cy="22" r="3" fill="#e5e7eb" />
+      <circle cx="24" cy="26" r="9" fill="#fcd9b6" />
+      <path d="M13 19.5c2-2 20-2 22 0l3 1.5c-1 1-5 .5-7 0H15z" fill="#f472b6" />
+      <path d="M13 19.5h22" stroke="#be185d" strokeWidth="1" />
+      <rect x="17.5" y="22.5" width="5.5" height="3.6" rx="1.4" fill="#0f172a" />
+      <rect x="25" y="22.5" width="5.5" height="3.6" rx="1.4" fill="#0f172a" />
+      <path d="M23 24h2" stroke="#0f172a" strokeWidth="1" />
+      <path d="M20.5 30c2 1.8 5 1.8 7 0" stroke="#9a3412" strokeWidth="1.4" fill="none" strokeLinecap="round" />
+      <rect x="18" y="35" width="12" height="5" rx="1" fill="#f8fafc" />
+      <text x="24" y="39.2" textAnchor="middle" fontSize="4.6" fontWeight="800" fill="#0f172a" fontFamily="system-ui, sans-serif">F70+</text>
+    </>
+  ),
+  g_rs_bonk: (
+    <>
+      <circle cx="24" cy="24" r="21" fill="#2a2508" />
+      <circle cx="24" cy="24" r="19.5" fill="none" stroke="#fbbf24" strokeWidth="1.4" />
+      <rect x="9" y="10" width="8" height="13" rx="1.5" transform="rotate(-18 13 16.5)" fill="#a1a1aa" />
+      <rect x="31" y="9" width="8" height="13" rx="1.5" transform="rotate(20 35 15.5)" fill="#a1a1aa" />
+      <path d="M10.5 11.5l5-1.6M32.5 10.5l5 1.8" stroke="#52525b" strokeWidth="1.4" />
+      <text x="13" y="19" textAnchor="middle" fontSize="4" fontWeight="800" fill="#27272a" transform="rotate(-18 13 16.5)" fontFamily="system-ui, sans-serif">GEL</text>
+      <text x="35" y="18" textAnchor="middle" fontSize="4" fontWeight="800" fill="#27272a" transform="rotate(20 35 15.5)" fontFamily="system-ui, sans-serif">GEL</text>
+      <path d="M24 22c-1 0-2 1-2 3v4c-4 1-8 4-9 8 3 0 7-2 9-4l2 6 2-6c2 2 6 4 9 4-1-4-5-7-9-8v-4c0-2-1-3-2-3z" fill="#fde047" stroke="#a16207" strokeWidth=".8" />
+      <path d="M23 20.5h2" stroke="#78350f" strokeWidth="1.6" strokeLinecap="round" />
     </>
   ),
   g_pb_flatpick: (
