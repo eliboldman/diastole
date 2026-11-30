@@ -49,9 +49,9 @@ export default function WeekLoad({ weeks, today, units, className = "" }: { week
   return (
     <section aria-label="Training load" className={`rounded-3xl border border-white/[0.08] bg-white/[0.03] p-4 ${className}`}>
       <p className="text-xs uppercase tracking-[0.3em] text-emerald-200/60">{many ? `${weeks.length} weeks from ${md(weeks[0].start)}` : `Week of ${md(weeks[0].start)}`}</p>
-      <div className="mt-2 flex items-baseline gap-2">
-        <span className="text-3xl font-semibold tabular-nums tracking-tight">{hm(all)}</span>
-        {many && all > 0 && <span className="text-sm text-white/50">{hours(all / weeks.length)}/wk avg</span>}
+      <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
+        <span className="whitespace-nowrap text-3xl font-semibold tabular-nums tracking-tight">{hm(all)}</span>
+        {many && all > 0 && <span className="whitespace-nowrap text-sm text-white/50">{hours(all / weeks.length)}/wk avg</span>}
       </div>
 
       {used.length ? (
@@ -62,10 +62,9 @@ export default function WeekLoad({ weeks, today, units, className = "" }: { week
             return (
               <li key={s.key} className="flex items-center gap-2.5 text-sm">
                 <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${s.dot}`} aria-hidden />
-                <span className="text-white/70">{s.label}</span>
-                <span className="ml-auto tabular-nums">{hm(t.sec)}</span>
-                {d && <span className={`w-[4.75rem] text-right tabular-nums ${s.text}`}>{d}</span>}
-                {!d && <span className="w-[4.75rem]" />}
+                <span className="truncate text-white/70">{s.label}</span>
+                <span className="ml-auto whitespace-nowrap tabular-nums">{hm(t.sec)}</span>
+                <span className={`w-[4.5rem] shrink-0 whitespace-nowrap text-right tabular-nums ${s.text}`}>{d}</span>
               </li>
             );
           })}
