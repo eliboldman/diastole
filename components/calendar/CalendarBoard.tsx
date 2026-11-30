@@ -539,7 +539,7 @@ export default function CalendarBoard({
                                   {i.done && <CheckCircle2 size={13} className="mt-0.5 shrink-0 text-emerald-300" aria-hidden />}
                                   <span className="line-clamp-2">{i.text}</span>
                                 </span>
-                                {i.sub && <span className="mt-0.5 block truncate text-[11px] opacity-60">{i.sub}</span>}
+                                {i.sub && <span className="mt-0.5 line-clamp-2 text-[11px] opacity-60">{i.sub}</span>}
                               </span>
                             ) : (
                               <span className="pointer-events-none block truncate">{i.who ? `${i.who} · ` : ""}{i.text}</span>
@@ -715,8 +715,10 @@ function DayCard({ item: i, coach, busy, picked, onMove, onCopy, onSelect, onDel
           >
             {i.text}
           </h3>
-          {(p.minutes || p.hardMinutes >= 8) && !p.unplanned && (
-            <p className="mt-1 text-sm text-white/55">{[p.minutes && `About ${p.minutes} min`, !p.sealed && p.hardMinutes >= 8 && `${p.hardMinutes} min hard`].filter(Boolean).join(" · ")}</p>
+          {(p.minutes || p.distance || p.hardMinutes >= 8) && !p.unplanned && (
+            <p className="mt-1 text-sm text-white/55">
+              {[p.minutes && `About ${p.minutes} min`, p.distance, !p.sealed && p.hardMinutes >= 8 && `${p.hardMinutes} min hard`].filter(Boolean).join(" · ")}
+            </p>
           )}
 
           {i.bars.length > 1 && !p.sealed && (

@@ -13,6 +13,7 @@ export type Peek = {
   sport: string;
   time: string | null; // "6:30 am"
   minutes: number | null;
+  distance?: string; // "~6.2 mi", "2,400 yd"
   hardMinutes: number;
   description: string | null;
   lines: string[];

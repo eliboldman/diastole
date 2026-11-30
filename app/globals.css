@@ -556,11 +556,13 @@ body {
 .card-focus { animation: cardFocus 900ms ease-out; }
 @keyframes barGrow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 .bar-grow { transform-origin: bottom; animation: barGrow 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes barGrowX { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.bar-grow-x { transform-origin: left; animation: barGrowX 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 /* Workouts glide between days (document.startViewTransition): only named elements move; the page itself doesn't crossfade. */
 ::view-transition-group(*) { animation-duration: 340ms; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 @media (prefers-reduced-motion: reduce) {
-  .day-in-next, .day-in-prev, .card-focus, .bar-grow { animation: none; }
+  .day-in-next, .day-in-prev, .card-focus, .bar-grow, .bar-grow-x { animation: none; }
 }
 
 .no-scrollbar { scrollbar-width: none; }

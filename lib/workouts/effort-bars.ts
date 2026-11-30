@@ -6,7 +6,7 @@ const SPEED: Record<string, number> = { swim: 1.4, run: 3.3, bike: 8 }; // m/s, 
 
 const HEIGHT: Record<string, number> = { REST: 0.06, RECOVERY: 0.3, WARMUP: 0.38, COOLDOWN: 0.34, ACTIVE: 0.55, MAIN: 0.55, INTERVAL: 0.85 };
 
-function hardness(s: Extract<Step, { kind: "step" }>): number {
+export function hardness(s: Extract<Step, { kind: "step" }>): number {
   const t = s.target;
   if (s.intensity === "REST") return HEIGHT.REST;
   if (t?.type === "hr_zone") return 0.15 + t.zone * 0.17;

@@ -12,6 +12,10 @@ import type { Flag } from "@/lib/readiness/engine";
 import { shortDistance, sportLabel } from "@/lib/activity/format";
 import type { Actual, Peek } from "@/components/calendar/WorkoutPeek";
 import { effortBars } from "@/lib/workouts/effort-bars";
+import { estimateDistance, formatEstimate, type Base } from "@/lib/workouts/distance";
+import { inferPool, type Pool, type PoolUnit, type Step } from "@/lib/workouts/garmin-format";
+import { estimateSession } from "@/lib/fuel/plan";
+import WeekLoad, { type LoadWeek } from "@/components/calendar/WeekLoad";
 import { sportGroup } from "@/lib/pod-stickers";
 import { PEEK_COLUMNS, toPeek, type PeekRow } from "@/lib/workouts/peek";
 import { createAdminClient, createClient, requireUser } from "@/lib/supabase/server";
@@ -113,6 +117,26 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
         .lte("scheduled_date", to)
         .limit(500);
 
+  // The athlete's usual speeds (last four months) turn timed run and bike steps into distances.
+  const who = isCoach ? focus : me.id;
+  const [{ data: recent }, { data: zones }] = await Promise.all([
+    supabase
+      .from("activities")
+      .select("sport, duration_s, distance_m")
+      .eq("athlete_id", who)
+      .gte("start_time", `${addDays(today, -120)}T00:00:00Z`)
+      .gt("distance_m", 0)
+      .gt("duration_s", 0)
+      .limit(600),
+    supabase.from("athlete_zones").select("ftp_w").eq("athlete_id", who).maybeSingle(),
+  ]);
+  const base: Base = { ftp: zones?.ftp_w ? Number(zones.ftp_w) : null };
+  for (const g of ["run", "bike", "swim"] as const) {
+    const rows = (recent ?? []).filter((a) => sportGroup(a.sport) === g);
+    const sec = rows.reduce((n, a) => n + Number(a.duration_s), 0);
+    if (rows.length >= 3 && sec > 0) base[g] = rows.reduce((n, a) => n + Number(a.distance_m), 0) / sec;
+  }
+
   const plannedBy = new Map<string, Planned[]>();
   for (const p of [...((planned ?? []) as Planned[]), ...((drafts ?? []) as unknown as Planned[])]) {
     plannedBy.set(p.scheduled_date, [...(plannedBy.get(p.scheduled_date) ?? []), p]);
@@ -164,6 +188,17 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
     };
   };
   const calItems: CalItem[] = [];
+  // Hours and distance per week of the grid, by sport: what was recorded once it's done, else the plan.
+  const load: LoadWeek[] = grid.map((wk) => ({ start: wk[0], sports: {} }));
+  const weekOf = (d: string) => grid.findIndex((wk) => d >= wk[0] && d <= wk[6]);
+  const tally = (d: string, sport: string | null, sec: number, meters: number) => {
+    const w = load[weekOf(d)];
+    if (!w || !(sec > 0 || meters > 0)) return;
+    const k = sport === "swim" || sport === "bike" || sport === "run" ? sport : sport === "strength" ? "strength" : "other";
+    const t = (w.sports[k] ??= { sec: 0, meters: 0 });
+    t.sec += sec || 0;
+    t.meters += meters || 0;
+  };
   for (const [d, ws] of plannedBy) {
     for (const w of ws) {
       const act =
@@ -177,11 +212,30 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       if (runOff) acts.push(actual(runOff));
       const done = w.status === "completed" || acts.length > 0;
       const peek: Peek = { ...toPeek(w, { coach: isCoach, done, units, who: prefix(w.athlete_id) || undefined }), actual: acts };
+      // About how far: swims exactly, runs and rides from the athlete's usual speed.
+      const g = sportGroup(w.sport) ?? w.sport;
+      const saved: Pool = w.pool_length && w.pool_unit ? { length: Number(w.pool_length), unit: w.pool_unit as PoolUnit } : null;
+      const pool = g === "swim" ? inferPool((w.steps ?? []) as Step[], saved) : saved;
+      const main = g === "strength" ? null : estimateDistance(w.steps, g, base, pool);
+      const brickSteps = g === "bike" && w.brick?.steps?.length ? (w.brick.steps as Step[]) : null;
+      const off = brickSteps ? estimateDistance(brickSteps, "run", base) : null;
+      const far = main && !peek.sealed ? formatEstimate(main, g, units, pool) : null;
+      const farOff = off && !peek.sealed ? formatEstimate(off, "run", units) : null;
+      if (far) peek.distance = farOff ? `${far} bike + ${farOff} run` : far;
+      // The week's totals.
+      const recorded = [act, runOff].filter(Boolean) as Done[];
+      if (recorded.length) for (const a of recorded) tally(d, sportGroup(a.sport), Number(a.duration_s) || 0, Number(a.distance_m) || 0);
+      else {
+        const brickMin = brickSteps ? (estimateSession(brickSteps, "run").minutes ?? 0) : 0;
+        const mainMin = brickSteps ? Math.max(0, (peek.minutes ?? 0) - (Number(w.plan_meta?.planned_duration_min) > 0 ? brickMin : 0)) : (peek.minutes ?? 0);
+        tally(d, g, mainMin * 60, main?.meters ?? 0);
+        if (brickSteps) tally(d, "run", brickMin * 60, off?.meters ?? 0);
+      }
       calItems.push({
         id: w.id, day: d, done, sport: sportGroup(w.sport), plan: true, status: w.status,
         who: prefix(w.athlete_id),
         text: peek.title,
-        sub: [peek.sport, peek.minutes && `${peek.minutes} min`, w.status === "draft" && "draft"].filter(Boolean).join(" · "),
+        sub: [peek.sport, peek.minutes && `${peek.minutes} min`, far, w.status === "draft" && "draft"].filter(Boolean).join(" · "),
         // Coaches move anything not yet done; athletes move their own sent sessions (their coach is notified).
         movable: !done && (isCoach || (w.athlete_id === me.id && ["approved", "sent"].includes(w.status))),
         peek,
@@ -192,6 +246,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   for (const [d, as] of doneBy) {
     for (const a of as) {
       if (used.has(a.id)) continue;
+      tally(d, sportGroup(a.sport), Number(a.duration_s) || 0, Number(a.distance_m) || 0);
       const label = a.sport ? sportLabel(a.sport) : "Activity";
       calItems.push({
         id: a.id, day: d, done: true, movable: false, sport: sportGroup(a.sport), plan: false, status: null, bars: [],
@@ -298,13 +353,23 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
     <AthleteShell isCoach={isCoach} wide={isCoach || span !== "month"}>
       {isCoach && rail.length > 1 ? (
         <div className="flex flex-col gap-5 lg:flex-row lg:gap-8">
-          <aside className="lg:sticky lg:top-6 lg:w-60 lg:shrink-0 lg:self-start">
+          {/* Roster, then the weeks' load under it. Scrolls on its own if taller than the screen. */}
+          <aside className="lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:w-60 lg:shrink-0 lg:self-start lg:overflow-y-auto lg:[scrollbar-width:none]">
             <CalendarRoster athletes={rail} value={focus} base={rosterBase} />
+            <WeekLoad key={`${from}:${focus}`} weeks={load} today={today} units={units} className="mt-6 hidden lg:block" />
           </aside>
-          <div className="min-w-0 flex-1">{board}</div>
+          <div className="min-w-0 flex-1">
+            {board}
+            <WeekLoad key={`${from}:${focus}`} weeks={load} today={today} units={units} className="mt-6 lg:hidden" />
+          </div>
         </div>
       ) : (
-        board
+        <div className="flex flex-col gap-6 xl:flex-row xl:gap-8">
+          <div className="min-w-0 flex-1">{board}</div>
+          <aside className="xl:sticky xl:top-6 xl:w-64 xl:shrink-0 xl:self-start">
+            <WeekLoad key={from} weeks={load} today={today} units={units} />
+          </aside>
+        </div>
       )}
     </AthleteShell>
   );
