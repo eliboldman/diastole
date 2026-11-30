@@ -202,7 +202,10 @@ function strengthItems(exercises: { name: string; prescription: string }[]): { i
   const items: StrengthItem[] = [];
   const unmatched: string[] = [];
   for (const e of exercises) {
-    const maps = NAME_TO_SLUGS[e.name.trim().toLowerCase()];
+    const key = e.name.trim().toLowerCase();
+    // Plan names first, then any exercise in the app's catalog by its own name ("Lat pulldown", "Face pull"…).
+    const byName = [...BY_SLUG.values()].find((x) => x.name.toLowerCase() === key);
+    const maps = NAME_TO_SLUGS[key] ?? (byName ? [{ slug: byName.slug }] : undefined);
     const parsed = maps?.map((m) => ({ m, p: prescription(e.prescription, m.slug) }));
     if (!maps || parsed!.some((x) => !x.p)) {
       unmatched.push(`${e.name} ${e.prescription}`);
