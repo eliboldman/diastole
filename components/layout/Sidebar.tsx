@@ -97,6 +97,7 @@ export default function Sidebar({
   grit?: number | null;
 }) {
   const pathname = usePathname();
+  const [railOpen, setRailOpen] = useState(false);
   const tabBar = tabItems(role, tabs);
   // Quick actions ("+") for people who train: in the middle of the phone tab bar, and in the desktop top bar.
   const quick = role === "dietitian" ? null : role;
@@ -112,28 +113,38 @@ export default function Sidebar({
       key={item.href}
       href={item.href}
       aria-current={active ? "page" : undefined}
-      className={`flex items-center gap-4 rounded-2xl border px-2 py-3 text-sm transition-all duration-500 ${
+      className={`flex h-11 items-center gap-4 rounded-2xl border px-3 text-sm transition-colors duration-300 ${
         active ? "border-white/10 bg-white/[0.06] text-white" : "border-transparent text-white/55 hover:border-white/10 hover:bg-white/[0.05] hover:text-white"
       }`}
     >
       <span className="flex h-5 w-5 shrink-0 items-center justify-center">
         <item.icon size={17} strokeWidth={active ? 2.2 : 1.8} className={active ? "text-emerald-200" : ""} />
       </span>
-      <span className="whitespace-nowrap opacity-0 transition-opacity duration-500 group-hover:opacity-100">{item.label}</span>
+      <span className="whitespace-nowrap opacity-0 transition-opacity duration-300 group-data-[open=true]:opacity-100">{item.label}</span>
     </Link>
   );
 
   return (
     <>
       {/* Desktop: slim sidebar that expands on hover */}
-      <aside className="group fixed left-6 top-6 z-50 hidden h-[calc(100vh-3rem)] w-16 overflow-hidden rounded-[32px] border border-white/10 bg-panel/60 backdrop-blur-3xl transition-all duration-700 hover:w-60 hover:shadow-[0_0_80px_rgba(255,255,255,0.06)] md:block">
-        <div className="relative z-10 flex h-full flex-col p-4">
-          <Link href={home} className="flex items-center gap-3">
+      {/* Opens on pointer enter, not CSS :hover. Tailwind's hover only applies where the main input can hover,
+          and an iPad with a trackpad still counts as touch. A finger tap navigates without opening it. */}
+      <aside
+        data-open={railOpen}
+        onPointerEnter={(e) => e.pointerType !== "touch" && setRailOpen(true)}
+        onPointerLeave={(e) => e.pointerType !== "touch" && setRailOpen(false)}
+        onFocus={(e) => e.target.matches(":focus-visible") && setRailOpen(true)}
+        onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setRailOpen(false)}
+        className="group fixed left-6 top-6 z-50 hidden h-[calc(100vh-3rem)] w-[72px] overflow-hidden rounded-[32px] border border-white/10 bg-panel/60 backdrop-blur-3xl transition-[width,box-shadow] duration-500 ease-[var(--ease-soft)] data-[open=true]:w-60 data-[open=true]:shadow-[0_0_80px_rgba(255,255,255,0.06)] md:block"
+      >
+        {/* 72px rail: 1px border + 12px padding each side leaves 46px, and each link is 1+12+20+12+1, so icons sit dead center. */}
+        <div className="relative z-10 flex h-full flex-col overflow-y-auto overflow-x-hidden p-3 [scrollbar-width:none]">
+          <Link href={home} className="flex h-11 items-center gap-3 px-[7px]">
             <HeartbeatLogo size={32} />
-            <span className="whitespace-nowrap text-sm font-semibold opacity-0 transition-opacity duration-500 group-hover:opacity-100">Diastole</span>
+            <span className="whitespace-nowrap text-sm font-semibold opacity-0 transition-opacity duration-300 group-data-[open=true]:opacity-100">Diastole</span>
           </Link>
 
-          <nav aria-label="Main" className="mt-10 space-y-2">
+          <nav aria-label="Main" className="mt-8 space-y-2">
             {items.map((item) => navLink(item, isActive(pathname, item)))}
           </nav>
           <div className="my-4 border-t border-white/[0.08]" />
