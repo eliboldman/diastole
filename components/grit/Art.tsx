@@ -169,7 +169,23 @@ const STICKERS: Record<string, ReactNode> = {
       <circle cx="24" cy="24" r="5" fill="#fde68a" />
       <path d="M20 38h8" stroke="#fde68a" strokeWidth="2.4" strokeLinecap="round" />
     </>
-  ),  g_pb_flatpick: (
+  ),  g_xmas_shoes: (
+    <>
+      <circle cx="24" cy="24" r="21" fill="#0f2a1c" />
+      {[[12, 11], [33, 9], [39, 18], [8, 20], [22, 7]].map(([x, y]) => (
+        <circle key={`${x}-${y}`} cx={x} cy={y} r="1.1" fill="#f8fafc" opacity=".85" />
+      ))}
+      <path d="M9 30c0-4 3-7 7-7h5c2 0 3 2 5 3l6 3c3 1.5 6 2 7 4 1 2 0 3.5-2 3.5H11c-1.5 0-2-1-2-2z" fill="#dc2626" />
+      <rect x="8" y="33" width="31" height="3" rx="1.5" fill="#f8fafc" />
+      <path d="M8.5 28.5h9" stroke="#f8fafc" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M21 25.5l2.5 2.5M24 24.8l2.5 2.5M27 26.2l2 2" stroke="#fde68a" strokeWidth="1.2" strokeLinecap="round" />
+      <ellipse cx="31" cy="21" rx="3" ry="1.6" transform="rotate(-30 31 21)" fill="#16a34a" />
+      <ellipse cx="35" cy="21" rx="3" ry="1.6" transform="rotate(30 35 21)" fill="#16a34a" />
+      <circle cx="33" cy="22.5" r="1.4" fill="#ef4444" />
+      <circle cx="34.6" cy="23.4" r="1.2" fill="#b91c1c" />
+    </>
+  ),
+  g_pb_flatpick: (
     <>
       <circle cx="24" cy="24" r="21" fill="#2a1a0f" />
       <g transform="rotate(-28 24 24)">{GUITAR}</g>

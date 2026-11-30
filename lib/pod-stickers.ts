@@ -117,6 +117,7 @@ export const STORE_STICKERS: Sticker[] = (
     ["g_comet", "☄️", "Comet tail"],
     ["g_aurora", "🌌", "Northern lights"],
     ["g_laurel", "🏅", "Laurels"],
+    ["g_xmas_shoes", "🎄", "Christmas shoes"],
     // Petersen Family Band collection
     ["g_pb_flatpick", "🎸", "Matt's Flatpick"],
     ["g_pb_fiddle", "🎻", "Sister on Fiddle"],

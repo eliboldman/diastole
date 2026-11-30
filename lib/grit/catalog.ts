@@ -59,6 +59,7 @@ export const ITEMS: Item[] = [
   { id: "sticker:g_comet", category: "sticker", name: "Comet tail", blurb: "Gone before you saw them.", price: 180, rarity: "rare" },
   { id: "sticker:g_aurora", category: "sticker", name: "Northern lights", blurb: "A session so good the sky noticed.", price: 180, rarity: "rare" },
   { id: "sticker:g_laurel", category: "sticker", name: "Laurels", blurb: "For the day it all came together.", price: 220, rarity: "rare" },
+  { id: "sticker:g_xmas_shoes", category: "sticker", name: "Christmas shoes", blurb: "Red, festive, and somehow still logging miles on Christmas Eve.", price: 100, rarity: "common" },
   // Petersen Family Band collection: a bluegrass family band from Branson, in honor of Matt (guitar)
   { id: "sticker:g_pb_flatpick", category: "sticker", name: "Matt's Flatpick", blurb: "Strums faster than he runs. For now.", price: 80, rarity: "common", collection: "Petersen Family Band" },
   { id: "sticker:g_pb_fiddle", category: "sticker", name: "Sister on Fiddle", blurb: "Plays faster than your 5K pace. Bow down.", price: 80, rarity: "common", collection: "Petersen Family Band" },
