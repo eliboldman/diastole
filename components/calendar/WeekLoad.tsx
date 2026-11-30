@@ -64,7 +64,7 @@ export default function WeekLoad({ weeks, today, units, className = "" }: { week
                 <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${s.dot}`} aria-hidden />
                 <span className="truncate text-white/70">{s.label}</span>
                 <span className="ml-auto whitespace-nowrap tabular-nums">{hm(t.sec)}</span>
-                <span className={`w-[4.5rem] shrink-0 whitespace-nowrap text-right tabular-nums ${s.text}`}>{d}</span>
+                {d && <span className={`w-[4.5rem] shrink-0 whitespace-nowrap text-right tabular-nums ${s.text}`}>{d}</span>}
               </li>
             );
           })}
