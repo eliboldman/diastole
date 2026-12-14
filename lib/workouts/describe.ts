@@ -3,7 +3,10 @@ import { relText } from "./relative.ts";
 import { DRILLS, EQUIPMENT, STROKES, SWIM_EFFORTS, YARD, type Duration, type Pool, type Step, type Target } from "./garmin-format.ts";
 
 const MI = 1609.344;
-export const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, "0")}`;
+export const clock = (sec: number) => {
+  const s = Math.round(sec); // round first, so 479.6 s reads 8:00, not 7:60
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+};
 
 /** "100 yd" / "400 m": swim distances in the pool's own unit. */
 export function swimDistance(meters: number, pool: Pool) {
