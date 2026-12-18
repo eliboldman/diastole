@@ -47,6 +47,7 @@ import { getLoad } from "@/lib/training/load-data";
 import { getWeek, weekStartFrom } from "@/lib/training/week-data";
 import ClosetEditor from "@/components/ClosetEditor";
 import ChangeOfPlans from "@/components/coach/ChangeOfPlans";
+import SpotterCoachPanel from "@/components/spotter/SpotterCoachPanel";
 import { cleanCloset, closetForPrompt } from "@/lib/closet";
 import { getBikeMileage, getShoeMileage } from "@/lib/shoes";
 
@@ -237,6 +238,8 @@ async function Plan({ ctx }: { ctx: Ctx }) {
       <div id="planning" className="scroll-mt-6 lg:col-span-2">
         <PlanningPanel athleteId={id} coachId={me.id} firstName={firstName} full />
       </div>
+
+      <SpotterCoachPanel athleteId={id} firstName={firstName} tz={ctx.tz} />
 
       <section id="form" className={`${card} lg:col-span-2`}>
         <h2 className="text-lg font-medium">Form insights</h2>

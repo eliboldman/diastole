@@ -11,7 +11,7 @@ export const ATHLETE_VIEWS: { v: AthleteView; label: string }[] = [
 /** Which view each section anchor lives in, so `/athlete/<id>#zones` style links still land. */
 export const SECTION_VIEW = {
   week: "overview", checkins: "overview", safety: "overview", bedtime: "overview", recent: "overview",
-  workouts: "plan", form: "plan", planning: "plan", strength: "plan", mobility: "plan", boss: "plan",
+  workouts: "plan", form: "plan", planning: "plan", spotter: "plan", strength: "plan", mobility: "plan", boss: "plan",
   zones: "zones", closet: "zones", swim: "zones", predictions: "zones",
   races: "fuel", fuel: "fuel",
 } as const satisfies Record<string, AthleteView>;

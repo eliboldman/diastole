@@ -1400,5 +1400,58 @@ check("a coach reply notifies the athlete", (await db.query(`select id from publ
   check("restoring access brings it back", r.rows?.[0]?.n === 2);
 }
 
+// ---------------------------------------------------------------- Spotter
+{
+  await db.exec(`insert into public.spotter_changes (athlete_id, coach_id, batch_id, kind, summary, after, week_start, status)
+    values ('${A1}', '${COACH}', gen_random_uuid(), 'shorter', 'Tempo to 40 min', '{}'::jsonb, '2026-11-02', 'applied');`);
+  let r = await as(A1, `select count(*)::int as n from public.spotter_changes`);
+  check("spotter: athlete reads their own changes", r.rows?.[0]?.n === 1);
+  r = await as(A2, `select count(*)::int as n from public.spotter_changes`);
+  check("spotter: another athlete sees none", r.rows?.[0]?.n === 0);
+  r = await as(STRANGER, `select count(*)::int as n from public.spotter_changes`);
+  check("spotter: a stranger sees none", r.rows?.[0]?.n === 0);
+  r = await as(COACH, `select count(*)::int as n from public.spotter_changes`);
+  check("spotter: the coach reads their athlete's changes", r.rows?.[0]?.n === 1);
+  r = await as(A1, `insert into public.spotter_changes (athlete_id, batch_id, kind, summary, after, week_start, status) values ('${A1}', gen_random_uuid(), 'add', 'x', '{}', '2026-11-02', 'applied') returning id`);
+  check("spotter: athletes can't write change rows (only the server can)", !!r.error || r.rows?.length === 0);
+  r = await as(A1, `update public.spotter_changes set status = 'reverted' returning id`);
+  check("spotter: athletes can't edit change rows", !!r.error || r.rows?.length === 0);
+  r = await as(COACH, `delete from public.spotter_changes returning id`);
+  check("spotter: coaches can't delete the audit trail", !!r.error || r.rows?.length === 0);
+
+  // The coach controls the mode; the athlete can't read or change it directly.
+  r = await as(COACH, `insert into public.athlete_coaching (athlete_id, coach_id, spotter_mode) values ('${A1}', '${COACH}', 'auto')
+    on conflict (athlete_id) do update set spotter_mode = excluded.spotter_mode returning spotter_mode`);
+  check("spotter: coach sets an athlete's mode", r.rows?.[0]?.spotter_mode === "auto");
+  r = await as(A1, `update public.athlete_coaching set spotter_mode = 'auto' returning athlete_id`);
+  check("spotter: athlete can't change their own mode", !!r.error || r.rows?.length === 0);
+  r = await as(A1, `select count(*)::int as n from public.athlete_coaching`);
+  check("spotter: athlete can't read coaching notes or mode", r.rows?.[0]?.n === 0);
+  r = await as(COACH, `insert into public.athlete_coaching (athlete_id, coach_id, spotter_mode) values ('${A2}', '${COACH}', 'sometimes') returning athlete_id`);
+  check("spotter: unknown modes are rejected", !!r.error);
+
+  // Kinds and reasons the server writes are allowed by the constraints. (The server has no signed-in user.)
+  await db.exec(`select set_config('request.jwt.claim.sub', '', false)`);
+  await db.exec(`select public.server_notify('${COACH}', 'spotter', 'A1 via Spotter: 1 change', 'Tempo to 40 min', '/athlete/x#spotter', 'spotter:test')`);
+  r = await as(COACH, `select count(*)::int as n from public.notifications where kind = 'spotter' and dedupe_key = 'spotter:test'`);
+  check("spotter: the coach's digest notification is stored (kind allowed)", r.rows?.[0]?.n === 1);
+  await db.exec(`select set_config('request.jwt.claim.sub', '', false)`);
+  await db.exec(`select public.server_notify('${COACH}', 'spotter', 'A1 via Spotter: 2 changes', 'both', '/athlete/x#spotter', 'spotter:test')`);
+  r = await as(COACH, `select count(*)::int as n, max(title) as t from public.notifications where dedupe_key = 'spotter:test'`);
+  check("spotter: the hour's notification is rewritten, not duplicated", r.rows?.[0]?.n === 1 && r.rows[0].t.includes("2 changes"));
+  let e = null;
+  try { await db.exec(`insert into public.plan_changes (athlete_id, coach_id, reason, summary, status) values ('${A1}', '${COACH}', 'spotter', 'Delete key ride', 'pending')`); } catch (x) { e = x; }
+  check("spotter: plan_changes accepts reason 'spotter'", !e);
+  e = null;
+  try { await db.exec(`insert into public.ai_usage (coach_id, athlete_id, model, athletes, input_tokens, output_tokens, cost_usd, trigger) values ('${COACH}', '${A1}', 'claude-haiku-5-5', 1, 10, 10, 0.00001, 'spotter')`); } catch (x) { e = x; }
+  check("spotter: ai_usage accepts trigger 'spotter'", !e);
+
+  // The Claude connector's read-only role can see it.
+  await db.exec("reset role; set role mcp_reader;");
+  try { r = { rows: (await db.query(`select count(*)::int as n from public.spotter_changes`)).rows }; } catch (x) { r = { error: x.message }; }
+  await db.exec("reset role;");
+  check("spotter: mcp_reader can read change rows", r.rows?.[0]?.n === 1);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

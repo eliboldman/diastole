@@ -70,3 +70,23 @@ export const SwapOut = z.object({
     }),
   ),
 });
+
+// Spotter: the athlete's training assistant (lib/spotter). One answer per turn; every change is
+// checked by lib/spotter/guard.ts before anything is saved.
+export const SpotterOut = z.object({
+  reply: z.string().describe("what you say to the athlete: 2-5 short sentences, naming the specific facts behind any change"),
+  evidence: z.array(z.string()).describe("the facts from the context you based this on, each short and specific, e.g. 'HRV 48 ms vs 61 ms 4-week average' or 'Thursday is a key bike'"),
+  pain: z.boolean().describe("true if the athlete mentions pain, injury, illness symptoms or anything medical"),
+  question: z.string().describe("only if you can't tell what the athlete means: one short question; otherwise empty"),
+  changes: z.array(
+    z.object({
+      kind: z.enum(["move", "easier", "harder", "shorter", "longer", "replace", "remove", "add"]),
+      workout_id: z.string().describe("id from scheduled; empty for add"),
+      date: z.string().describe("YYYY-MM-DD: the new day for move and add; otherwise the session's own date"),
+      minutes: z.number().describe("shorter and longer: the new total minutes; otherwise 0"),
+      description: z.string().describe("replace and add: the new session in plain words for a workout builder (sport, length, effort with zone or % FTP or pace, structure); otherwise empty"),
+      summary: z.string().describe("one short line, e.g. Today's tempo → easy 40 min Z2 spin"),
+      why: z.string().describe("one sentence naming this athlete's facts that justify it"),
+    }),
+  ),
+});

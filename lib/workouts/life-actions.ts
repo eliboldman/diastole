@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { createAdminClient, createClient, requireCoach, requireUser } from "@/lib/supabase/server";
+import { applyRow, type ChangeRow } from "@/lib/spotter/apply";
 import { applyRamp, applyToWorkout, type ChangeProposal } from "@/lib/workouts/apply";
 import type { Sport, Step } from "@/lib/workouts/garmin-format";
 import { buildRamp, planLife, type LifeReason } from "@/lib/workouts/life";
@@ -67,7 +68,19 @@ export async function decidePlanChange(id: string, approve: boolean): Promise<{ 
   const { data: c } = await supabase.from("plan_changes").select("id, athlete_id, workout_id, summary, proposal, status").eq("id", id).maybeSingle();
   if (!c || c.status !== "pending") return { ok: false, error: "Already handled." };
   const admin = createAdminClient();
-  if (approve) {
+  // A change Spotter sent for approval: apply its stored version and keep its audit row in step.
+  const sp = c.proposal as { action?: string; change_id?: string } | null;
+  if (sp?.action === "spotter" && sp.change_id && UUID.test(sp.change_id)) {
+    const { data: row } = await admin.from("spotter_changes").select("id, athlete_id, coach_id, workout_id, kind, summary, before, after, status").eq("id", sp.change_id).eq("athlete_id", c.athlete_id).maybeSingle();
+    if (!row || row.status !== "pending_coach") return { ok: false, error: "Already handled." };
+    if (approve) {
+      const res = await applyRow(admin, row as unknown as ChangeRow, me.id);
+      if ("error" in res) return { ok: false, error: res.error };
+      await admin.from("spotter_changes").update({ status: "applied", applied_at: new Date().toISOString(), workout_id: res.workoutId }).eq("id", row.id);
+    } else {
+      await admin.from("spotter_changes").update({ status: "declined" }).eq("id", row.id);
+    }
+  } else if (approve) {
     const p = c.proposal as ChangeProposal;
     const err = p.action === "ramp" ? await applyRamp(admin, c.athlete_id, p.workouts) : c.workout_id ? await applyToWorkout(admin, c.workout_id, p, me.id, `Coach approved: ${c.summary.toLowerCase()}`) : "Nothing to change.";
     if (err) return { ok: false, error: err };

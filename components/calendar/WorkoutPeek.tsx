@@ -21,6 +21,7 @@ export type Peek = {
   sealed: boolean;
   actual?: Actual[]; // what was recorded for it (two for a brick)
   unplanned?: boolean; // an activity with no planned session: the bubble shows only what was recorded
+  ask?: string; // the athlete's own upcoming session: link to Spotter about it
 };
 
 export type Actual = { href: string; facts: string[] };
@@ -150,6 +151,11 @@ export function PeekBody({ w, children }: { w: Peek; children?: ReactNode }) {
         <Link href={w.href} className="inline-flex min-h-11 items-center gap-1 text-sm text-emerald-200 hover:text-emerald-100">
           Full workout <ChevronRight size={14} aria-hidden />
         </Link>
+        {w.ask && (
+          <Link href={w.ask} className="inline-flex min-h-11 items-center text-sm text-white/60 hover:text-white">
+            Ask Spotter
+          </Link>
+        )}
         {children}
       </div>
     </>

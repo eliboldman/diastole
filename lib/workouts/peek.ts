@@ -49,5 +49,7 @@ export function toPeek(w: PeekRow, o: { coach: boolean; done: boolean; units: "m
     lines: hidden ? [] : all.slice(0, PEEK_LINES),
     more: hidden ? 0 : Math.max(0, all.length - PEEK_LINES),
     sealed: hidden,
+    // The athlete can ask Spotter about their own sessions that haven't happened yet.
+    ask: !o.coach && !o.done && ["approved", "sent"].includes(w.status) ? `/spotter?w=${w.id}` : undefined,
   };
 }

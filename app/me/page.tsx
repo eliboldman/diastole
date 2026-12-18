@@ -255,8 +255,11 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
           )}
         </ul>
         {!pause && (
-          <div className="mt-2">
+          <div className="mt-2 flex flex-wrap items-center gap-x-5">
             <LifeHappened today={todayWorkout ? { id: todayWorkout.id, title: todayWorkout.title } : null} missed={missedRow ?? null} hasCoach={hasCoach} />
+            <Link href={todayWorkout ? `/spotter?w=${todayWorkout.id}` : "/spotter"} className="mt-3 inline-flex min-h-10 items-center text-sm text-emerald-200/80 underline-offset-4 hover:text-emerald-100 hover:underline">
+              Ask Spotter
+            </Link>
           </div>
         )}
       </section>
