@@ -14,6 +14,7 @@ export const TAB_OPTIONS: Record<TabRole, TabDef[]> = {
     { id: "grit", label: "Grit", href: "/me/grit" },
     { id: "fuel", label: "Fuel", href: "/fuel" },
     { id: "messages", label: "Messages", href: "/messages" },
+    { id: "spotter", label: "Spotter", href: "/spotter" },
     { id: "calendar", label: "Calendar", href: "/calendar" },
     { id: "recovery", label: "Recovery", href: "/recovery" },
     { id: "races", label: "Races", href: "/races" },
@@ -32,7 +33,7 @@ export const TAB_OPTIONS: Record<TabRole, TabDef[]> = {
     { id: "pods", label: "Pods", href: "/pods" },
     { id: "myday", label: "My day", href: "/me" },
     { id: "nutrition", label: "Nutrition", href: "/nutrition" },
-    { id: "ask", label: "Ask", href: "/ask" },
+    { id: "ask", label: "Spotter", href: "/spotter" }, // id kept so saved tab bars keep it (was Ask Diastole)
     { id: "fuel", label: "Fuel", href: "/fuel" },
     { id: "grit", label: "Grit", href: "/me/grit" },
     { id: "training", label: "My training", href: "/training", match: "^/training(/|$)" },

@@ -68,11 +68,12 @@ const SHORTCUTS: Record<NavRole, Item[]> = {
     // Workouts and Library sit under the Lab tab, Pods and Team fueling under Athletes.
     { label: "Approvals", href: "/inbox", icon: Inbox },
     { label: "Team calendar", href: "/team-calendar", icon: CalendarRange },
-    { label: "Ask Diastole", href: "/ask", icon: Sparkles },
+    { label: "Spotter", href: "/spotter", icon: Sparkles },
     { label: "Help", href: "/help", icon: LifeBuoy },
   ],
   athlete: [
     // Calendar lives under Training.
+    { label: "Spotter", href: "/spotter", icon: Sparkles },
     { label: "My pods", href: "/me/pods", icon: Orbit },
     { label: "Grit bank & store", href: "/me/grit", icon: Gem },
     { label: "Help", href: "/help", icon: LifeBuoy },
