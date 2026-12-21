@@ -57,7 +57,7 @@ export async function buildDigest(supabase: SupabaseClient, coachId: string, wee
   const to = new Date(Date.parse(`${weekEnd}T23:59:59Z`) + DAY).toISOString();
   const [{ data: acts }, { data: planned }, { data: readiness }, { data: checkins }, { data: races }] = await Promise.all([
     supabase.from("activities").select("id, athlete_id, sport, start_time, duration_s, planned_workout_id").in("athlete_id", ids).gte("start_time", from).lte("start_time", to).limit(5000),
-    supabase.from("planned_workouts").select("id, athlete_id, title, sport, scheduled_date").in("athlete_id", ids).is("deleted_at", null).neq("status", "draft").gte("scheduled_date", weekStart).lte("scheduled_date", weekEnd),
+    supabase.from("planned_workouts").select("id, athlete_id, title, sport, scheduled_date, plan_meta").in("athlete_id", ids).is("deleted_at", null).neq("status", "draft").gte("scheduled_date", weekStart).lte("scheduled_date", weekEnd),
     supabase.from("readiness_scores").select("athlete_id, date, overall").in("athlete_id", ids).gte("date", weekStart).lte("date", weekEnd),
     supabase.from("workout_checkins").select("athlete_id, created_at, feel, rpe, pain").in("athlete_id", ids).gte("created_at", new Date(Date.parse(`${weekStart}T00:00:00Z`) - DAY).toISOString()).lte("created_at", to),
     supabase.from("races").select("athlete_id, name, race_date").in("athlete_id", ids).gt("race_date", weekEnd).lte("race_date", addDays(weekEnd, 21)).order("race_date"),
@@ -73,8 +73,10 @@ export async function buildDigest(supabase: SupabaseClient, coachId: string, wee
     const before = mine.filter((x) => x.day >= addDays(weekStart, -28) && x.day < weekStart);
     const usualHours = before.length ? Math.round((before.reduce((t, x) => t + (x.duration_s ?? 0), 0) / 3600 / 4) * 10) / 10 : null;
 
-    const plans = (planned ?? []).filter((p) => p.athlete_id === a.id);
-    const done = (p: (typeof plans)[number]) => week.some((x) => x.planned_workout_id === p.id || (x.day === p.scheduled_date && family(x.sport) === family(p.sport)));
+    type Plan = NonNullable<typeof planned>[number];
+    const done = (p: Plan) => week.some((x) => x.planned_workout_id === p.id || (x.day === p.scheduled_date && family(x.sport) === family(p.sport)));
+    // Optional sessions ("if you can") only count once they're done: never missed.
+    const plans = (planned ?? []).filter((p) => p.athlete_id === a.id && (!(p.plan_meta as { optional?: boolean } | null)?.optional || done(p)));
     const missed = plans.filter((p) => !done(p) && p.scheduled_date <= weekEnd).map((p) => ({ title: p.title, date: p.scheduled_date }));
 
     const days = (readiness ?? []).filter((r) => r.athlete_id === a.id).sort((x, y) => x.date.localeCompare(y.date));

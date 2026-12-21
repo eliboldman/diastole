@@ -15,10 +15,11 @@ export type Family = "run" | "bike" | "swim" | "strength" | "other";
 export const familyOf = (s: string | null | undefined): Family =>
   /swim/i.test(s ?? "") ? "swim" : /run|treadmill|track|trail/i.test(s ?? "") ? "run" : /cycl|bik|ride|spin/i.test(s ?? "") ? "bike" : /strength|weight|gym/i.test(s ?? "") ? "strength" : "other";
 
-export type WeekPlan = { id: string; date: string; sport: string; title: string; steps: Step[]; pool: Pool; brick?: Brick; strength?: StrengthItem[] | null };
+/** optional: a "do it if you can" session (plan_meta.optional). Skipping it isn't a miss and its time isn't planned. */
+export type WeekPlan = { id: string; date: string; sport: string; title: string; steps: Step[]; pool: Pool; brick?: Brick; strength?: StrengthItem[] | null; optional?: boolean };
 export type WeekActivity = { id: string; start_time: string; sport: string | null; duration_s: number | null; distance_m: number | null; planned_workout_id: string | null };
 
-export type SessionStatus = "done" | "short" | "missed" | "today" | "upcoming";
+export type SessionStatus = "done" | "short" | "missed" | "skipped" | "today" | "upcoming";
 export type WeekSession = {
   plan: WeekPlan;
   status: SessionStatus;
@@ -92,29 +93,33 @@ export function weekReview(opts: { start: string; today: string; tz: string; pla
   let due = 0;
   let done = 0;
   const sessions: WeekSession[] = plans.map((p) => {
+    const a = matched.get(p.id) ?? null;
+    // An optional session only counts once it's done: no planned time, no miss.
+    const counts = !p.optional || Boolean(a);
     const t = p.sport === "strength" ? { seconds: strengthSeconds(p.strength ?? []), meters: 0, distanceEstimated: false, timeEstimated: true, openSteps: 0, hardSeconds: 0 } : workoutTotals(p.steps, p.sport, p.pool, opts.zones ?? null);
     const fam = familyOf(p.sport);
     const s = sport(fam);
-    s.plannedSec += t.seconds;
+    if (counts) s.plannedSec += t.seconds;
     // Bike distance from time is a guess; only count planned distance the steps set.
     let plannedM = fam === "bike" && t.distanceEstimated ? 0 : t.meters;
-    s.plannedM += plannedM;
+    if (counts) s.plannedM += plannedM;
     // A brick's run counts toward run time and distance (and the session's total).
     let plannedSec = t.seconds;
     if (p.brick?.steps?.length) {
       const r = workoutTotals(p.brick.steps, "run", null, opts.zones ?? null);
-      const run = sport("run");
-      run.plannedSec += r.seconds;
-      run.plannedM += r.meters;
+      if (counts) {
+        const run = sport("run");
+        run.plannedSec += r.seconds;
+        run.plannedM += r.meters;
+      }
       plannedSec += r.seconds;
       plannedM += r.meters;
     }
-    const a = matched.get(p.id) ?? null;
     const brickRun = brickRuns.get(p.id) ?? null;
     const doneSec = (a?.duration_s ?? 0) + (brickRun?.duration_s ?? 0);
     const ratio = a && doneSec && plannedSec ? doneSec / plannedSec : null;
-    const status: SessionStatus = a ? (ratio !== null && ratio < SHORT ? "short" : "done") : p.date < today ? "missed" : p.date === today ? "today" : "upcoming";
-    if (a || p.date < today) due++;
+    const status: SessionStatus = a ? (ratio !== null && ratio < SHORT ? "short" : "done") : p.date < today ? (p.optional ? "skipped" : "missed") : p.date === today ? "today" : "upcoming";
+    if (a || (p.date < today && !p.optional)) due++;
     if (a) done++;
     return { plan: p, status, activity: a, brickRun, plannedSec, plannedM, ratio };
   });

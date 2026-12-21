@@ -9,6 +9,7 @@
 //   --draft            write rows as coach drafts (hidden from the athlete, never sent) under the athlete's coach;
 //                      approve later with --approve (sets approved; the evening cron sends 7 days at a time)
 //   --approve          approve this plan's drafts for the athlete (respects --from/--to)
+//   --clear-from YYYY-MM-DD  soft-delete every session from that day that isn't done (Garmin copies removed), then exit
 //   --threshold-mi m:ss  run threshold to resolve paces with when the athlete has none set in the app
 // Zones are only required for the bases a plan actually uses (an effort-only swim plan needs no CSS).
 //
@@ -59,10 +60,11 @@ const PLAN_DIR = opt("--plan");
 const DRAFT = flag("--draft");
 const APPROVE = flag("--approve");
 const THR_ARG = opt("--threshold-mi");
+const CLEAR_FROM = opt("--clear-from");
 if (THR_ARG && !/^\d{1,2}:\d{2}$/.test(THR_ARG)) fail("--threshold-mi must look like 7:15");
 const isDate = (s: string | undefined) => !s || /^\d{4}-\d{2}-\d{2}$/.test(s);
-if (!isDate(FROM) || !isDate(TO)) fail("--from/--to must be YYYY-MM-DD");
-if (!SEND_ONLY && !APPROVE && (!PLAN_DIR || !existsSync(join(resolve(PLAN_DIR), "sessions")))) fail("--plan <folder> must point at the unzipped plan (with sessions/)");
+if (!isDate(FROM) || !isDate(TO) || !isDate(CLEAR_FROM)) fail("--from/--to/--clear-from must be YYYY-MM-DD");
+if (!SEND_ONLY && !APPROVE && !CLEAR_FROM && (!PLAN_DIR || !existsSync(join(resolve(PLAN_DIR), "sessions")))) fail("--plan <folder> must point at the unzipped plan (with sessions/)");
 
 function fail(msg: string): never {
   console.error(msg);
@@ -317,6 +319,118 @@ function buildRows(dir: string): { rows: Row[]; restDays: number } {
   return { rows, restDays };
 }
 
+// ------------------------------------------------------------------ Garmin helpers
+const GARMIN_API = "https://apis.garmin.com";
+let token: string | null = null;
+async function accessToken(): Promise<string> {
+  if (token) return token;
+  const { data, error } = await db.rpc("get_garmin_tokens", { p_athlete: ATHLETE });
+  if (error || !data?.[0]) throw new Error(`No Garmin tokens: ${error?.message ?? "none"}`);
+  const row = data[0];
+  if (new Date(row.expires_at).getTime() > Date.now()) return (token = row.access_token as string);
+  // Same refresh as lib/garmin/client.ts (Basic auth on diauth first, body credentials as fallback).
+  for (const v of [{ host: "https://diauth.garmin.com", basic: true }, { host: "https://connectapi.garmin.com", basic: false }]) {
+    const body = new URLSearchParams({ grant_type: "refresh_token", refresh_token: row.refresh_token });
+    const headers: Record<string, string> = { "Content-Type": "application/x-www-form-urlencoded" };
+    if (v.basic) headers.Authorization = `Basic ${Buffer.from(`${env.GARMIN_CLIENT_ID.trim()}:${env.GARMIN_CLIENT_SECRET.trim()}`).toString("base64")}`;
+    else {
+      body.set("client_id", env.GARMIN_CLIENT_ID.trim());
+      body.set("client_secret", env.GARMIN_CLIENT_SECRET.trim());
+    }
+    const res = await fetch(`${v.host}/di-oauth2-service/oauth/token`, { method: "POST", headers, body });
+    if (!res.ok) continue;
+    const t = (await res.json()) as { access_token: string; refresh_token: string; expires_in: number };
+    const { error: saveErr } = await db.rpc("save_garmin_tokens", {
+      p_athlete: ATHLETE, p_access: t.access_token, p_refresh: t.refresh_token, p_expires_at: new Date(Date.now() + (t.expires_in - 600) * 1000).toISOString(),
+    });
+    if (saveErr) throw new Error(`Refreshed the Garmin token but couldn't save it: ${saveErr.message}`);
+    return (token = t.access_token);
+  }
+  throw new Error("Garmin token refresh failed.");
+}
+const garmin = async (path: string, init: RequestInit = {}) => fetch(`${GARMIN_API}${path}`, { ...init, headers: { ...init.headers, Authorization: `Bearer ${await accessToken()}` } });
+
+async function removeFromGarmin(id: string) {
+  const { data: w } = await db.from("planned_workouts").select("external_id, garmin_schedule_id").eq("id", id).single();
+  if (!w?.external_id) return;
+  if (w.garmin_schedule_id) await garmin(`/training-api/schedule/${w.garmin_schedule_id}`, { method: "DELETE" });
+  const res = await garmin(`/training-api/workout/v2/${w.external_id}`, { method: "DELETE" });
+  if (!res.ok && res.status !== 404) throw new Error(`Garmin couldn't remove the old copy (${res.status})`);
+  await db.from("planned_workouts").update({ external_id: null, garmin_schedule_id: null }).eq("id", id);
+}
+
+/** Mirrors lib/garmin/training.ts sendWorkoutToGarmin (that module is server-only). */
+async function sendOne(id: string) {
+  const { data: w } = await db
+    .from("planned_workouts")
+    .select("id, scheduled_date, sport, title, description, steps, status, approved_at, external_id, pool_length, pool_unit, brick, strength")
+    .eq("id", id)
+    .single();
+  if (!w?.approved_at || (w.status !== "approved" && w.status !== "sent")) throw new Error("not approved");
+  if (w.external_id) throw new Error("already on Garmin");
+  const body =
+    w.sport === "strength"
+      ? toGarminStrength(w.title, (w.strength ?? []) as StrengthItem[], me!.units === "km" ? "kg" : "lb", w.description)
+      : toGarminWorkout({
+          title: w.title, description: w.description, sport: w.sport as Sport, steps: w.steps as Step[],
+          pool: w.pool_length && w.pool_unit ? { length: Number(w.pool_length), unit: w.pool_unit as PoolUnit } : null,
+          brick: (w.brick ?? null) as Brick,
+        });
+  const created = await garmin("/workoutportal/workout/v2", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!created.ok) throw new Error(`Garmin rejected it (${created.status}): ${(await created.text()).slice(0, 200)}`);
+  const { workoutId } = (await created.json()) as { workoutId: number };
+  const scheduled = await garmin("/training-api/schedule/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ workoutId, date: w.scheduled_date }) });
+  if (!scheduled.ok) {
+    await garmin(`/training-api/workout/v2/${workoutId}`, { method: "DELETE" }).catch(() => {});
+    throw new Error(`Garmin couldn't schedule it (${scheduled.status})`);
+  }
+  const text = await scheduled.text();
+  let scheduleId: string | null = null;
+  try {
+    const p = JSON.parse(text);
+    scheduleId = String(typeof p === "object" && p ? (p.scheduleId ?? p.id ?? "") : p) || null;
+  } catch {
+    scheduleId = text.trim() || null;
+  }
+  await db.from("planned_workouts").update({ status: "sent", sent_at: new Date().toISOString(), external_id: String(workoutId), garmin_schedule_id: scheduleId }).eq("id", w.id);
+}
+
+// ------------------------------------------------------------------ clear the calendar
+// --clear-from YYYY-MM-DD: soft-delete every session on or after that day that isn't done (drafts too),
+// taking sent ones off Garmin first. They land in "Recently removed", where they can be restored.
+if (CLEAR_FROM) {
+  const { data: rows, error } = await db
+    .from("planned_workouts")
+    .select("id, scheduled_date, sport, title, status, external_id")
+    .eq("athlete_id", ATHLETE)
+    .is("deleted_at", null)
+    .neq("status", "completed")
+    .gte("scheduled_date", CLEAR_FROM)
+    .order("scheduled_date");
+  if (error) fail(error.message);
+  const onGarmin = (rows ?? []).filter((r) => r.external_id);
+  console.log(`${DRY ? "Would clear" : "Clearing"} ${rows?.length ?? 0} sessions from ${CLEAR_FROM} (${onGarmin.length} on Garmin).`);
+  if (!DRY) {
+    let failed = 0;
+    for (const r of rows ?? []) {
+      let removal = { removal_status: "removed", removal_error: null as string | null };
+      if (r.external_id) {
+        try {
+          await removeFromGarmin(r.id);
+          removal = { removal_status: "pending_sync", removal_error: null };
+        } catch (e) {
+          failed++;
+          removal = { removal_status: "failed", removal_error: (e as Error).message.slice(0, 300) };
+        }
+      }
+      const { error: e } = await db.from("planned_workouts").update({ deleted_at: new Date().toISOString(), ...removal }).eq("id", r.id);
+      if (e) console.error(`  clear failed ${r.scheduled_date} ${r.title}: ${e.message}`);
+    }
+    console.log(`Cleared.${failed ? ` ${failed} couldn't be taken off Garmin: retry from "Recently removed".` : ""}`);
+  }
+  process.exit(0);
+}
+
 // ------------------------------------------------------------------ approve drafts
 if (APPROVE) {
   let q = db.from("planned_workouts").select("id, scheduled_date, title").eq("athlete_id", ATHLETE).eq("status", "draft").is("deleted_at", null).not("plan_meta", "is", null).gte("scheduled_date", today);
@@ -458,81 +572,6 @@ const outside = [...resend].filter((id) => !toSend.some((w) => w.id === id));
 console.log(`\nGarmin: ${toSend.length} to send in ${today}…${SEND_UNTIL}${outside.length ? `, ${outside.length} re-sends outside the window` : ""}.`);
 for (const w of toSend) console.log(`  ${w.scheduled_date} ${w.sport} ${w.title}${w.external_id ? " (re-send)" : ""}`);
 if (DRY) process.exit(0);
-
-const GARMIN_API = "https://apis.garmin.com";
-let token: string | null = null;
-async function accessToken(): Promise<string> {
-  if (token) return token;
-  const { data, error } = await db.rpc("get_garmin_tokens", { p_athlete: ATHLETE });
-  if (error || !data?.[0]) throw new Error(`No Garmin tokens: ${error?.message ?? "none"}`);
-  const row = data[0];
-  if (new Date(row.expires_at).getTime() > Date.now()) return (token = row.access_token as string);
-  // Same refresh as lib/garmin/client.ts (Basic auth on diauth first, body credentials as fallback).
-  for (const v of [{ host: "https://diauth.garmin.com", basic: true }, { host: "https://connectapi.garmin.com", basic: false }]) {
-    const body = new URLSearchParams({ grant_type: "refresh_token", refresh_token: row.refresh_token });
-    const headers: Record<string, string> = { "Content-Type": "application/x-www-form-urlencoded" };
-    if (v.basic) headers.Authorization = `Basic ${Buffer.from(`${env.GARMIN_CLIENT_ID.trim()}:${env.GARMIN_CLIENT_SECRET.trim()}`).toString("base64")}`;
-    else {
-      body.set("client_id", env.GARMIN_CLIENT_ID.trim());
-      body.set("client_secret", env.GARMIN_CLIENT_SECRET.trim());
-    }
-    const res = await fetch(`${v.host}/di-oauth2-service/oauth/token`, { method: "POST", headers, body });
-    if (!res.ok) continue;
-    const t = (await res.json()) as { access_token: string; refresh_token: string; expires_in: number };
-    const { error: saveErr } = await db.rpc("save_garmin_tokens", {
-      p_athlete: ATHLETE, p_access: t.access_token, p_refresh: t.refresh_token, p_expires_at: new Date(Date.now() + (t.expires_in - 600) * 1000).toISOString(),
-    });
-    if (saveErr) throw new Error(`Refreshed the Garmin token but couldn't save it: ${saveErr.message}`);
-    return (token = t.access_token);
-  }
-  throw new Error("Garmin token refresh failed.");
-}
-const garmin = async (path: string, init: RequestInit = {}) => fetch(`${GARMIN_API}${path}`, { ...init, headers: { ...init.headers, Authorization: `Bearer ${await accessToken()}` } });
-
-async function removeFromGarmin(id: string) {
-  const { data: w } = await db.from("planned_workouts").select("external_id, garmin_schedule_id").eq("id", id).single();
-  if (!w?.external_id) return;
-  if (w.garmin_schedule_id) await garmin(`/training-api/schedule/${w.garmin_schedule_id}`, { method: "DELETE" });
-  const res = await garmin(`/training-api/workout/v2/${w.external_id}`, { method: "DELETE" });
-  if (!res.ok && res.status !== 404) throw new Error(`Garmin couldn't remove the old copy (${res.status})`);
-  await db.from("planned_workouts").update({ external_id: null, garmin_schedule_id: null }).eq("id", id);
-}
-
-/** Mirrors lib/garmin/training.ts sendWorkoutToGarmin (that module is server-only). */
-async function sendOne(id: string) {
-  const { data: w } = await db
-    .from("planned_workouts")
-    .select("id, scheduled_date, sport, title, description, steps, status, approved_at, external_id, pool_length, pool_unit, brick, strength")
-    .eq("id", id)
-    .single();
-  if (!w?.approved_at || (w.status !== "approved" && w.status !== "sent")) throw new Error("not approved");
-  if (w.external_id) throw new Error("already on Garmin");
-  const body =
-    w.sport === "strength"
-      ? toGarminStrength(w.title, (w.strength ?? []) as StrengthItem[], me!.units === "km" ? "kg" : "lb", w.description)
-      : toGarminWorkout({
-          title: w.title, description: w.description, sport: w.sport as Sport, steps: w.steps as Step[],
-          pool: w.pool_length && w.pool_unit ? { length: Number(w.pool_length), unit: w.pool_unit as PoolUnit } : null,
-          brick: (w.brick ?? null) as Brick,
-        });
-  const created = await garmin("/workoutportal/workout/v2", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  if (!created.ok) throw new Error(`Garmin rejected it (${created.status}): ${(await created.text()).slice(0, 200)}`);
-  const { workoutId } = (await created.json()) as { workoutId: number };
-  const scheduled = await garmin("/training-api/schedule/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ workoutId, date: w.scheduled_date }) });
-  if (!scheduled.ok) {
-    await garmin(`/training-api/workout/v2/${workoutId}`, { method: "DELETE" }).catch(() => {});
-    throw new Error(`Garmin couldn't schedule it (${scheduled.status})`);
-  }
-  const text = await scheduled.text();
-  let scheduleId: string | null = null;
-  try {
-    const p = JSON.parse(text);
-    scheduleId = String(typeof p === "object" && p ? (p.scheduleId ?? p.id ?? "") : p) || null;
-  } catch {
-    scheduleId = text.trim() || null;
-  }
-  await db.from("planned_workouts").update({ status: "sent", sent_at: new Date().toISOString(), external_id: String(workoutId), garmin_schedule_id: scheduleId }).eq("id", w.id);
-}
 
 let sent = 0;
 for (const id of [...toSend.map((w) => w.id), ...outside]) {

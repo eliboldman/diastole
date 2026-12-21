@@ -64,12 +64,12 @@ export async function spendShield(date: string): Promise<GritResult> {
   // It has to be the day that's actually breaking the streak right now.
   const since = new Date(Date.parse(`${today}T12:00:00Z`) - 180 * 86_400_000).toISOString();
   const [{ data: plans }, { data: acts }, { data: shields }] = await Promise.all([
-    admin.from("planned_workouts").select("id, scheduled_date, sport, status").eq("athlete_id", me.id).is("deleted_at", null).neq("status", "draft").gte("scheduled_date", since.slice(0, 10)).lte("scheduled_date", today),
+    admin.from("planned_workouts").select("id, scheduled_date, sport, status, plan_meta").eq("athlete_id", me.id).is("deleted_at", null).neq("status", "draft").gte("scheduled_date", since.slice(0, 10)).lte("scheduled_date", today),
     admin.from("activities").select("id, start_time, sport, duration_s, planned_workout_id").eq("athlete_id", me.id).gte("start_time", since).limit(3000),
     admin.from("grit_shields").select("date").eq("athlete_id", me.id),
   ]);
   const excused = new Set<string>([...(shields ?? []).map((s) => s.date as string), ...(plans ?? []).filter((p) => p.status === "skipped").map((p) => p.scheduled_date as string)]);
-  const d = planStreakDetail((plans ?? []).filter((p) => p.status !== "skipped").map((p) => ({ id: p.id, date: p.scheduled_date, sport: p.sport })), acts ?? [], me.timezone, today, excused);
+  const d = planStreakDetail((plans ?? []).filter((p) => p.status !== "skipped" && !(p.plan_meta as { optional?: boolean } | null)?.optional).map((p) => ({ id: p.id, date: p.scheduled_date, sport: p.sport })), acts ?? [], me.timezone, today, excused);
   if (d.brokeOn !== date) return { ok: false, error: "That day isn't breaking your streak." };
   const { data: used } = await admin.rpc("grit_use", { p_athlete: me.id, p_item: "ability:shield" });
   if (!used) return { ok: false, error: "You don't have a streak shield. Get one in the Grit store." };

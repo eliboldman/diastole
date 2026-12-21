@@ -52,3 +52,22 @@ console.log("week review: all passed");
   assert.equal(b.sports.find((s) => s.family === "run")!.plannedSec, 900);
   console.log("brick week: passed");
 }
+
+// Optional: skipped isn't missed, isn't due, and its time isn't planned; done counts like any session.
+{
+  const hr = [{ kind: "step", intensity: "ACTIVE", duration: { type: "time", seconds: 1800 } }] as never;
+  const o = weekReview({
+    start: "2026-11-09", today: "2026-11-13", tz: "UTC",
+    plans: [
+      { id: "o1", date: "2026-11-10", sport: "swim", title: "Optional swim", steps: hr, pool: null, optional: true },
+      { id: "o2", date: "2026-11-11", sport: "swim", title: "Optional swim", steps: hr, pool: null, optional: true },
+      { id: "r1", date: "2026-11-12", sport: "run", title: "Run", steps: hr, pool: null },
+    ],
+    activities: [{ id: "s2", start_time: "2026-11-11T14:00:00Z", sport: "lap_swimming", duration_s: 1800, distance_m: 1500, planned_workout_id: null }],
+  });
+  assert.deepEqual(o.sessions.map((s) => s.status), ["skipped", "done", "missed"]);
+  assert.equal(o.due, 2);
+  assert.equal(o.done, 1);
+  assert.equal(o.sports.find((s) => s.family === "swim")!.plannedSec, 1800);
+  console.log("optional sessions: passed");
+}

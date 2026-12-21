@@ -8,6 +8,9 @@ import type { StrengthItem } from "@/lib/strength/workout";
 
 import { addDays, mondayOf, weekReview, type WeekReview } from "./week";
 
+
+/** A "do it if you can" session: imported plans mark it in plan_meta.optional. */
+export const isOptional = (p: { plan_meta?: unknown }) => Boolean((p.plan_meta as { optional?: boolean } | null)?.optional);
 export type WeekWithCompliance = WeekReview & { compliance: Record<string, Compliance | null>; today: string };
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -31,7 +34,7 @@ export async function getWeek(supabase: SupabaseClient, athleteId: string, tz: s
   const [{ data: plans }, { data: acts }, { data: zones }] = await Promise.all([
     supabase
       .from("planned_workouts")
-      .select("id, scheduled_date, sport, title, steps, pool_length, pool_unit, brick, strength")
+      .select("id, scheduled_date, sport, title, steps, pool_length, pool_unit, brick, strength, plan_meta")
       .eq("athlete_id", athleteId)
       .neq("status", "draft")
       .is("deleted_at", null)
@@ -54,7 +57,7 @@ export async function getWeek(supabase: SupabaseClient, athleteId: string, tz: s
     zones,
     plans: (plans ?? []).map((p) => {
       const saved = p.pool_length && p.pool_unit ? { length: Number(p.pool_length), unit: p.pool_unit as PoolUnit } : null;
-      return { id: p.id, date: p.scheduled_date, sport: p.sport, title: p.title, steps: (p.steps ?? []) as Step[], pool: p.sport === "swim" ? inferPool((p.steps ?? []) as Step[], saved) : saved, brick: (p.brick ?? null) as Brick, strength: (p.strength ?? null) as StrengthItem[] | null };
+      return { id: p.id, date: p.scheduled_date, sport: p.sport, title: p.title, steps: (p.steps ?? []) as Step[], pool: p.sport === "swim" ? inferPool((p.steps ?? []) as Step[], saved) : saved, brick: (p.brick ?? null) as Brick, strength: (p.strength ?? null) as StrengthItem[] | null, optional: isOptional(p) };
     }),
     activities: acts ?? [],
   });

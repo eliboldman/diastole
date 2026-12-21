@@ -18,6 +18,7 @@ const STATUS: Record<SessionStatus, { text: string; cls: string }> = {
   done: { text: "Done", cls: "border-emerald-300/30 bg-emerald-300/10 text-emerald-100" },
   short: { text: "Cut short", cls: "border-amber-300/30 bg-amber-300/10 text-amber-100" },
   missed: { text: "Missed", cls: "border-rose-300/30 bg-rose-300/10 text-rose-100" },
+  skipped: { text: "Optional, skipped", cls: "border-white/10 text-white/50" },
   today: { text: "Today", cls: "border-white/15 bg-white/[0.06] text-white/80" },
   upcoming: { text: "Upcoming", cls: "border-white/10 text-white/50" },
 };
