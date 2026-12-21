@@ -10,6 +10,7 @@ assert.equal(eventTitle({ sport: "swim", title: "Aerobic", minutes: null, status
 assert.equal(eventTitle({ sport: "swim", title: "Aerobic", minutes: 40, status: "skipped", optional: true }), "Skipped: Swim · Aerobic · 40 min");
 assert.equal(eventTitle({ sport: "yoga", title: "Flow", minutes: 30, status: "upcoming" }), "Yoga · Flow · 30 min");
 
+assert.equal(eventTitle({ sport: "bike", title: "Easy ride 60 min", minutes: 60, status: "done" }), "✓ Bike · Easy ride 60 min");
 assert.equal(duration(75), "75 min");
 assert.equal(duration(90), "1 h 30 min");
 assert.equal(duration(120), "2 h");

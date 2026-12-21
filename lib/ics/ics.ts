@@ -34,7 +34,10 @@ export function duration(min: number): string {
 /** "Bike · Sweet spot 3 × 12 · 75 min", with done, missed and skipped marked in the title (calendar apps show only titles). */
 export function eventTitle(o: { sport: string; title: string; minutes: number | null; status: EventStatus; optional?: boolean }): string {
   const sport = (SPORT_LABEL as Record<string, string>)[o.sport] ?? (o.sport ? o.sport[0].toUpperCase() + o.sport.slice(1) : "Workout");
-  const body = [sport, o.title.trim(), o.minutes ? duration(o.minutes) : ""].filter(Boolean).join(" · ");
+  const title = o.title.trim();
+  // Leave the length off when the title already says it ("Easy ride 60 min").
+  const len = o.minutes && !new RegExp(`\\b${o.minutes}\\s*min`, "i").test(title) && !title.includes(duration(o.minutes)) ? duration(o.minutes) : "";
+  const body = [sport, title, len].filter(Boolean).join(" · ");
   if (o.status === "done" || o.status === "short") return `✓ ${body}`;
   if (o.status === "missed") return `Missed: ${body}`;
   if (o.status === "skipped") return `Skipped: ${body}`;
