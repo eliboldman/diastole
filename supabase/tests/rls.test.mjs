@@ -1453,5 +1453,24 @@ check("a coach reply notifies the athlete", (await db.query(`select id from publ
   check("spotter: mcp_reader can read change rows", r.rows?.[0]?.n === 1);
 }
 
+// ---------------------------------------------------------------- Calendar feeds
+{
+  // The harness grants every table wholesale after migrations; re-apply this migration's revoke.
+  await db.exec(`revoke insert, update, delete on public.calendar_feeds from authenticated;
+    insert into public.calendar_feeds (athlete_id, token) values ('${A1}', 'tok-a1-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'), ('${A2}', 'tok-a2-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx');`);
+  let r = await as(A1, `select token from public.calendar_feeds`);
+  check("calendar: athlete reads only their own link", r.rows?.length === 1 && r.rows[0].token.startsWith("tok-a1"));
+  r = await as(COACH, `select count(*)::int as n from public.calendar_feeds`);
+  check("calendar: the coach can't read athletes' links", r.rows?.[0]?.n === 0);
+  r = await as(A1, `insert into public.calendar_feeds (athlete_id, token) values ('${STRANGER}', 'tok-s-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx') returning athlete_id`);
+  check("calendar: athletes can't write links (only the server can)", !!r.error || r.rows?.length === 0);
+  r = await as(A1, `update public.calendar_feeds set token = 'mine-now' returning athlete_id`);
+  check("calendar: athletes can't change a token", !!r.error || r.rows?.length === 0);
+  await db.exec("reset role; set role mcp_reader;");
+  try { r = { rows: (await db.query(`select count(*)::int as n from public.calendar_feeds`)).rows }; } catch (x) { r = { error: x.message }; }
+  await db.exec("reset role;");
+  check("calendar: the Claude connector can't read links", !!r.error || r.rows?.[0]?.n === 0);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

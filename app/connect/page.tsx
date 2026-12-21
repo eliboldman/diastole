@@ -215,6 +215,7 @@ export default async function ConnectPage({
           />
           <ConnRow href="/me/intervals" title="Zwift & Rouvy" sub="Your coach's bike workouts on your smart trainer, through intervals.icu" />
           <ConnRow href="/me/devices" title="Watch & TV apps" sub="Today's plan on your Garmin, bike workouts on Apple TV" />
+          <ConnRow href="/me/calendar" title="Calendar links" sub="Your plan in Skylight, Google or Apple Calendar, color-coded by sport" />
         </div>
 
         {!onboarding && (
