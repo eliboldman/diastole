@@ -79,7 +79,7 @@ Nearly all those inputs are assumptions. They show what matters, not what will h
 | When | Do | Carry on if |
 |---|---|---|
 | **Week 1** | Teach one real class with each of Go Pilates, Plenty Flow, ClassComposer and Class Vault. Check whether Inpulsd still exists | **None** of them imports your notes cleanly, finds and reuses classes, works offline and gives you a usable playlist |
-| **Weeks 1–3** | Interview 10 teachers, 15 studio owners and 5 training schools. Watch 8 classes | Teachers describe losing or rebuilding classes without being prompted |
+| **Weeks 1–3** | Interview 10 teachers, 15 studio owners and 10 training schools. Watch 8 classes | Teachers describe losing or rebuilding classes without being prompted |
 | **Weeks 2–4** | By hand, for 10 teachers: turn their notes into a searchable library and order a playlist for next week | Half come back the next week. For music: they keep at least 70% of the songs |
 | **Weeks 4–8** | Ask for money, as below | See below |
 
@@ -91,12 +91,16 @@ Nearly all those inputs are assumptions. They show what matters, not what will h
 |---|---|---|
 | **Teachers** | $129 for a founding year, offered directly to 100 who fit, found through schools, studios and introductions. Start recruiting in week 1 | 25 pay. This is deliberately tough: these are personal offers, not website visitors |
 | **Studio owners** | $499 once: their notes become 12 classes a new teacher or sub can teach | 5 of 15 pay. With 2 to 4, interview 10 more before deciding. With 0 or 1, drop studios |
-| **Training schools** | Free for students during training, then a share of first-year revenue for the school | 2 agree to a pilot with their next group |
+| **Training schools** | Free for students until three months after they graduate. Nothing of the school's own material is uploaded | 3 of 10 agree within four weeks |
 
 **What each result means:**
-- **Teachers pay and two schools agree:** build the teacher version. Keep costs very low, because 25 founding payments is only $3,225 and proves interest, not a business. Continue after launch only if 40% of payers use it weekly in week 8.
+- **Teachers pay and three schools agree:** build the teacher version. Keep costs very low, because 25 founding payments is only $3,225 and proves interest, not a business. Continue after launch only if 40% of payers use it weekly in week 8.
 - **Owners pay $499:** that proves they want the service, not software. Before building the shared library, get them to pay for a 3-month pilot of it ($237).
 - **Neither:** stop.
+
+**Training schools are a way in, not a growth engine.** A rough estimate is that 20 schools would bring about 43 paying users a year, far from the 1,400 needed to pay a founder. Trainees do have to plan classes, and two schools already give students free access to outside fitness software. But trainees have no old classes to search yet, so the library only pays off once they are teaching. Schools may also refuse in order to protect their course material.
+
+Approach first: The LAB (Chicago), Arizona Pilates Studio, Soteria (Florida), Pilates Education Institute and Integrate Academy (UK). Details are in `training_schools.md`, mostly from search extracts.
 
 The prices and pass marks are my judgment. Interview scripts are in `live_teaching_ux.md` (teachers) and `studio_buyer.md` (owners).
 
@@ -119,11 +123,12 @@ Make it a separate product from Diastole, with its own accounts and data. The pr
 | Keeping and finding classes matters most | Medium-low | 32 reviews, 20 of them from two apps, possibly some from friends |
 | Teachers want plan-matched music | Low | Nobody in the reviews asked for it |
 | Studios will pay | Low | No direct evidence found |
+| Schools will pass it to students | Low | Two similar free-access deals found; none for a class planner |
 
 Reddit and Facebook, where teachers talk most, were not reachable. No teacher or owner was interviewed. No rival app was used. Most business and legal facts come from search extracts, and this isn't legal advice.
 
 ## Time spent
 
-See `worklog.md` for timestamps, including pauses.
+Started 15:22 UTC, finished 16:44 UTC. **This did not reach three hours of active work.** Long pauses and restarts are in that span. `worklog.md` has the timestamps, and the git history is a second record.
 
-**Supporting notes** are in `research_notes/Pilates platform strategy/`: rivals, exercise and spring knowledge, legal and privacy, music, live teaching, studio buyers, booking systems, business model, and the code for both experiments.
+**Supporting notes** are in `research_notes/Pilates platform strategy/`: rivals, exercise and spring knowledge, legal and privacy, music, live teaching, studio buyers, booking systems, training schools, business model, and the code for both experiments.
