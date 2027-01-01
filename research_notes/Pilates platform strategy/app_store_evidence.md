@@ -34,7 +34,7 @@ Pulled 2027-01-01 from Apple's public lookup and review feeds (US, UK, Australia
 | Saves time or easier | 17 | 5 |
 | **Keep, find and organise my own classes** | 12 | 3 |
 | Bugs, lost work, blocked sign-up | 10, including all 7 low ratings | 4 |
-| Glance or watch while teaching | 8 | 3 |
+| Glance or watch while teaching | 8, of which 3 rated three stars or lower | 3 |
 | Reuse or rework old classes | 5 | 2 |
 | Several studios or formats | 5 | 2 |
 | Playlist or music | 3 | 2 |

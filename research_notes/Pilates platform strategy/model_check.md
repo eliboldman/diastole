@@ -26,3 +26,7 @@ rank corr with result: studio price   +0.24
 - As a solo-teacher subscription plus a few studios, it roughly breaks even in year 3 before paying a founder.
 - Studios added is by far the strongest driver (+0.73, next is +0.29). Design for a teacher to love and a studio to pay for.
 - First thing to learn is whether studio owners will pay, and what for.
+
+## Teachers only
+
+Base case with no studios: year 3 revenue $64k, result -$33k. The report's first draft wrongly gave the with-studios figures as teachers-only; an independent review caught it.

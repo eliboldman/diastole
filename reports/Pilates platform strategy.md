@@ -8,9 +8,9 @@
 
 **Don't build the whole platform yet.** Spend the next 6 to 8 weeks getting people to pay for a small version. Three findings drive that:
 
-1. **A strong planner already exists.** Go Pilates Academy's app claims notes import, real class timing, flow checks, spring translation, offline teaching, subs and studio standards for $14.90 a month. Another good planner is not an opening.
+1. **A strong planner already exists.** Go Pilates Academy's app claims notes import, real class timing, flow checks, spring translation, offline teaching, subs and studio standards for $14.90 a month. Plenty Flow does much of the rest for free: pasted notes, springs per studio, weekly planning and a play mode. Another good planner is not an opening.
 2. **Nobody has visibly won.** No dedicated planner I checked has more than 20 ratings in the US, UK, Australia or Canada. Most launched in 2026. That could mean an open market or a small one.
-3. **Teachers praise simple things.** In 32 written reviews of instructor tools, 12 praised keeping and finding their own classes. Three mentioned music, one AI and one springs. All seven low ratings involved bugs, lost work or blocked sign-up.
+3. **Teachers praise simple things.** In 32 written reviews of instructor tools, the most common theme was saving time or effort (17). The most specific was keeping and finding their own classes (12). Three mentioned music, one AI and one springs. All seven low ratings involved bugs, lost work or blocked sign-up.
 
 [Try the prototype](https://claude.ai/artifact/JaJBbZfGE9NoyLSo6GcsAf). It is private to you and uses sample data.
 
@@ -39,10 +39,13 @@ Ordered by strength of evidence, not by how exciting it sounds.
 
 **Leave out for now:** generated classes as the headline, a huge video library, client health notes, bookings, payments, automatic spring conversion and any "safe for" badge. Spring colors mean different things on different brands, and client health notes are the biggest jump in legal exposure.
 
+**Pasting notes is harder than it looks.** My first importer read only 10 of 29 realistic lines correctly and turned headings into exercises. After a rewrite it reads all 54 test lines and shows what it left out. I wrote those lines myself, so collect 30 real teachers' notes before trusting it. This is the feature to get right first.
+
 ## Music: what works and what's allowed
 
 **I tested it on about 32,800 real song records.** The class plan and teacher timing were my assumptions.
-- About 50 suitable songs are enough to fit a class plan closely. About 100 give a month without repeats.
+- About 50 songs that **range from calm to high energy** are enough to fit a class plan closely. About 100 give a month without repeats.
+- If every song is upbeat, the mismatch roughly doubles. Many teachers may simply lack calm songs, so suggesting them could be worth more than clever ordering.
 - If each section runs just 10% off schedule, the music ends up over a minute out somewhere in 84% of simulated classes.
 - A smooth energy curve with two spare songs then works as well as exact fitting, and the music doesn't run out.
 
@@ -54,13 +57,16 @@ Ordered by strength of evidence, not by how exciting it sounds.
 | **Apple Music** | Possible. [Apps can create playlists](https://developer.apple.com/app-store/review/guidelines/), but can't charge for access, directly or indirectly. Playing a set song at a set moment needs rights-holders' permission |
 | **Our own song list** | Safest start: copy the list, or paste a playlist to reorder |
 
+**The hidden cost:** Apple doesn't supply tempo or energy data, and the data I tested with can't be used in a product. Someone has to rate about 1,000 to 2,000 songs by hand.
+
 None of these makes music legal to play in a studio. Say so plainly in the product, as ClassComposer does in its terms.
 
 ClassComposer already matches music to each section for free in early access. The combination to beat it with is real reformer depth plus music, and either side could copy the other.
 
 ## The business case is the weak point
 
-- **Teachers alone:** the base case reaches about $105k revenue in year 3 and roughly breaks even before paying you. Paying one founder $90k needs about 1,400 steady subscribers.
+- **Teachers alone lose money:** about $64k revenue in year 3 and a $33k loss, before paying you. Paying one founder $90k needs about 1,400 steady subscribers.
+- **With 68 studios it only breaks even:** about $105k revenue and $4k left over.
 - **Studios decide it:** in 20,000 simulated versions, the number of paying studios mattered most by a wide margin. Under 1% cleared $90k in year 3.
 - **But no evidence was found that small studios would pay.** Owners' loudest complaint is finding and keeping teachers, not class plans.
 
@@ -72,14 +78,27 @@ Nearly all those inputs are assumptions. They show what matters, not what will h
 
 | When | Do | Carry on if |
 |---|---|---|
-| **Week 1** | Use Go Pilates, ClassComposer and Class Vault for one real class each. Confirm whether Inpulsd exists | One of them doesn't already solve it |
-| **Weeks 1–3** | Interview 10 teachers and 15 studio owners. Watch 8 classes | Teachers describe losing or rebuilding classes without being prompted |
-| **Weeks 2–4** | Offer teachers a hand-made service: send your notes, get back a searchable library and a playlist for next week | Half come back the next week |
-| **Weeks 4–8** | Ask for money: $129 a year from teachers; from owners, $499 once to turn their notes into 12 classes a new teacher or sub can teach | 25 of 100 teachers pay, **or** 5 owners pay |
+| **Week 1** | Teach one real class with each of Go Pilates, Plenty Flow, ClassComposer and Class Vault. Check whether Inpulsd still exists | **None** of them imports your notes cleanly, finds and reuses classes, works offline and gives you a usable playlist |
+| **Weeks 1–3** | Interview 10 teachers, 15 studio owners and 5 training schools. Watch 8 classes | Teachers describe losing or rebuilding classes without being prompted |
+| **Weeks 2–4** | By hand, for 10 teachers: turn their notes into a searchable library and order a playlist for next week | Half come back the next week. For music: they keep at least 70% of the songs |
+| **Weeks 4–8** | Ask for money, as below | See below |
+
+**Who to recruit.** Start with teachers in training or their first two years, working at independent studios. For owners, put studios with 2 to 5 locations and employed teachers first, then single studios hiring new graduates. Skip studios where the owner teaches most classes.
+
+**Three asks for money:**
+
+| Buyer | Offer | Pass mark |
+|---|---|---|
+| **Teachers** | $129 for a founding year, offered directly to 100 who fit, found through schools, studios and introductions. Start recruiting in week 1 | 25 pay. This is deliberately tough: these are personal offers, not website visitors |
+| **Studio owners** | $499 once: their notes become 12 classes a new teacher or sub can teach | 5 of 15 pay. With 2 to 4, interview 10 more before deciding. With 0 or 1, drop studios |
+| **Training schools** | Free for students during training, then a share of first-year revenue for the school | 2 agree to a pilot with their next group |
+
+**What each result means:**
+- **Teachers pay and two schools agree:** build the teacher version. Keep costs very low, because 25 founding payments is only $3,225 and proves interest, not a business. Continue after launch only if 40% of payers use it weekly in week 8.
+- **Owners pay $499:** that proves they want the service, not software. Before building the shared library, get them to pay for a 3-month pilot of it ($237).
+- **Neither:** stop.
 
 The prices and pass marks are my judgment. Interview scripts are in `live_teaching_ux.md` (teachers) and `studio_buyer.md` (owners).
-
-**If teachers pay but owners don't,** keep it a small, cheap-to-run product. **If owners pay,** build the shared studio library next. **If neither does,** stop.
 
 ## If it passes: what to build, in order
 

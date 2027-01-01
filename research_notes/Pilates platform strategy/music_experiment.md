@@ -57,3 +57,7 @@ late 8% +-10%    shuffled                      0.180           7.4%
 
 ## Not tested
 Whether instructors like the songs; lyrics; tempo; real teaching drift. Those need people.
+
+## Follow-up: what if every song is upbeat?
+
+An independent reviewer noted that the simulated libraries were unusually varied. Re-run with 50 songs limited to energy 0.60-0.85 (25 simulated libraries, 15 classes each): the gap between song energy and plan rose from 0.052 to 0.106 on time, and from 0.062 to 0.110 at 10% drift. 150 such songs helped only slightly (0.094 on time). The smooth curve still did best in every case. So song **range** matters more than song count.
