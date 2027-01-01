@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Weekly class planner</title>
+<meta name="claude:search" content="A clickable prototype of a Pilates class planner. Edit one weekly reformer plan, adapt it to each class and studio, build a matching song order, run a large-type teaching view and make a card for a substitute. Blush pink with dark aubergine and spring-coloured dots. A lesson planner for instructors.">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Young+Serif&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b0c19);--ink:light-dark(#2b1028,#fbeaea);--blush:light-dark(#f6c3bb,#4a1f3b);--soft:light-dark(#fdf0ed,#2a1426);--line:light-dark(#e3c5c4,#57324d);--hot:light-dark(#b8281a,#ff8a70);--mut:light-dark(#6d4b66,#cfaec6);--on:light-dark(#fff,#1b0c19)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Young Serif",Georgia,serif;font-weight:400;line-height:1.08;margin:0}h1{font-size:clamp(30px,5vw,46px)}h2{font-size:26px}h3{font-size:19px}
+p{margin:0}header,main,footer{padding-inline:max(4vw,16px)}header{background:var(--blush);padding-block:24px 0}
+.in{max-width:1180px;margin:auto}
+button,select,input{font:inherit;color:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:8px 14px}button{cursor:pointer;font-weight:600}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}button:disabled{opacity:.4;cursor:default}
+.go{background:var(--ink);color:var(--on);border-color:var(--ink)}.sq{width:44px;padding:0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.sp{justify-content:space-between}
+.cls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:20px}.cls button{text-align:left;display:block;padding:12px 14px;font-weight:400;height:100%}.cls b{display:block}.cls [aria-pressed=true]{background:var(--ink);color:var(--on)}.cls small{font-size:14px}
+nav{display:flex;gap:4px;margin-top:18px;overflow-x:auto}nav button{border:0;background:none;border-radius:10px 10px 0 0;flex:none}nav [aria-selected=true]{background:var(--bg)}
+main{padding-block:26px 60px}.two{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:32px;align-items:start}
+.blk{margin-top:22px;border-bottom:2px solid var(--ink);padding-bottom:6px}
+.ex{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:12px 0;border-bottom:1px solid var(--line)}.ex b{font-size:17px}.ex p,.mut{color:var(--mut);font-size:15px}.act{display:flex;gap:4px;align-items:center}
+.act input{width:60px;padding:8px;text-align:center}.dots{display:inline-flex;gap:3px;vertical-align:-2px;margin-right:6px}.dots i{width:13px;height:13px;border-radius:50%;border:1px solid var(--ink)}
+.warn{color:var(--hot);font-weight:600}.side{background:var(--soft);border-radius:14px;padding:20px;display:grid;gap:14px}.chk{display:grid;grid-template-columns:1fr auto;gap:2px 12px;border-bottom:1px solid var(--line);padding-bottom:10px}.chk strong{font-size:20px}.chk p{grid-column:1/-1;font-size:14px;color:var(--mut)}
+svg{display:block;width:100%;height:230px}ol{list-style:none;padding:0;margin:14px 0}ol li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.card{border:2px solid var(--ink);border-radius:14px;padding:22px;max-width:720px;margin-top:18px}.card table{width:100%;border-collapse:collapse;margin-top:12px}.card td{padding:7px 8px 7px 0;border-top:1px solid var(--line);vertical-align:top}
+#live{position:fixed;inset:0;background:#1b0c19;color:#fff3f0;z-index:9;display:flex;flex-direction:column;padding:16px max(4vw,16px);overflow:auto;gap:12px}#live[hidden]{display:none}#live button{background:#3a1b35;border-color:#6d4363;color:#fff3f0;min-height:56px}#live .nx{background:#f6c3bb;color:#2b1028;flex:1;font-size:20px;min-height:76px}
+#live h2{font-family:Figtree,sans-serif;font-weight:700;font-size:clamp(44px,11vw,104px);line-height:1}#live .spg{font-size:clamp(28px,6vw,54px);font-weight:600;line-height:1.15}#live .dots i{width:30px;height:30px;border-color:#fff}#live .nt{font-size:clamp(20px,3.4vw,30px);color:#f6c3bb}#live .mid{flex:1;display:grid;align-content:center;gap:14px}
+.prog{display:flex;gap:4px}.prog i{height:10px;background:#4f2b48;border-radius:5px}.prog .d{background:#a77c9c}.prog .n{background:#f6c3bb;height:18px;margin-top:-4px}
+#msg{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--on);padding:10px 18px;border-radius:10px;z-index:10}#msg:empty{display:none}
+footer{font-size:14px;color:var(--mut);padding-bottom:40px}footer p{max-width:70ch}
+@media(max-width:780px){.two{grid-template-columns:minmax(0,1fr)}.cls{gap:6px}.cls button{padding:10px}.ex{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header><div class="in"><div class="row sp"><h1>This week’s class</h1><div class="row"><button id="undo">Undo</button><button id="teach" class="go">Teach this class</button></div></div>
+<div class="cls" id="cls"></div><nav role="tablist" id="nav"></nav></div></header>
+<main><div class="in" id="view"></div></main>
+<footer><div class="in"><p>Prototype with sample classes, invented songs and example spring settings. Checks count things; they don’t judge whether a class is safe. The teacher decides. Nothing here is sent anywhere.</p></div></footer>
+<div id="live" hidden role="dialog" aria-modal="true" aria-label="Teaching view"></div><div id="msg" role="status"></div>
+<script>{
+const $=q=>document.querySelector(q),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),copy=o=>JSON.parse(JSON.stringify(o));
+const COL={r:'#d23b2e',b:'#2f62c9',y:'#f0c02e',g:'#2f9a55'},NAME={r:'red',b:'blue',y:'yellow',g:'green'};
+// name, block, minutes, position, spine, both sides?, springs North, springs Harbour (null = not set yet), easier, harder, energy, set-up
+const L=[['Breathing and pelvic tilts',0,4,'On back','neutral',0,'rb','','Knees bent, small range','Add arm reach',.25],
+['Footwork series',1,7,'On back','neutral',0,'rrb','rrr','Fewer foot positions','Single leg',.5],
+['Bridging',1,4,'On back','flexion',0,'rrb','rrr','Small lift','Press out at the top',.55],
+['Hundred',2,3,'On back','flexion',0,'rb',null,'Head down, knees bent','Legs long and lower',.7],
+['Feet in straps',2,5,'On back','neutral',0,'rb','rr','Smaller circles','Add short spine prep',.6],
+['Kneeling arms',3,6,'Kneeling','neutral',0,'b','b','Sit on the box','Close eyes',.7],
+['Scooter',3,6,'Standing','neutral',1,'rb','rr','Hands on footbar','No hands',.82],
+['Mermaid',4,4,'Seated','side bend',1,'b','b','Smaller reach','Add rotation',.5],
+['Pulling straps',4,4,'On front','extension',0,'b',null,'Arms only','Add T-pull',.6,'Long box'],
+['Standing lunge stretch',5,5,'Standing','neutral',1,'rb','rr','Hands on blocks','Lift back knee',.35],
+['Roll down and close',5,2,'Standing','flexion',0,'','','Hands on thighs','Slow count',.2],
+['Short box series',4,5,'Seated','rotation',0,'rrb',null,'Hands behind thighs','Arms overhead',.6,'Short box'],
+['Long stretch',3,3,'Plank','neutral',0,'rb','rr','Knees down','Add pike',.85],
+['Side-lying leg press',4,6,'On side','neutral',1,'rb','rr','Shorter range','Add pulses',.65],
+['Seated twist',4,3,'Seated','rotation',1,'b','b','Legs crossed','Longer lever',.45]];
+const BASE=L.length,ALIAS={footwork:1,bridge:2,bridges:2,'pelvic curl':2,hundreds:3,'leg circles':4,'kneeling chest expansion':5,'eves lunge':9,'side splits':13,'roll down':10,breathing:0,mermaids:7,'short box':11,plank:12};
+const sync=()=>{L.length=BASE;L.push(...(S.cust||[]))};
+// Reads a teacher's own notes, one exercise a line, such as "Footwork 2R1B 7 min"
+function read(text){let last=1;return text.split('\n').map(l=>l.trim()).filter(l=>/[a-z]{3}/i.test(l)).slice(0,40).map(l=>{let t=l.replace(/^[-*•\d.)\s]+(?=[a-z])/i,''),m=t.match(/(\d+)\s*(?:minutes?|mins?|m)\b/i),q='';if(m)t=t.replace(m[0],' ');
+ t=t.replace(/(\d)\s*(red|blue|yellow|green|r|b|y|g)s?(?![a-z])/gi,(_,n,c)=>{q+=c[0].toLowerCase().repeat(Math.min(5,+n));return' '});const two=/both sides|each side|\bL\s*\/\s*R\b|\bR\s*\/\s*L\b/i.test(t);t=t.replace(/both sides|each side|\bL\s*\/\s*R\b|\bR\s*\/\s*L\b/gi,' ');
+ const[h,...rest]=t.split(/[,:;(]| - /),name=(h.replace(/[<>&"`]/g,'').replace(/'/g,'’').replace(/\s+/g,' ').replace(/[\s+\-]+$/,'').trim().slice(0,50))||'Exercise',note=rest.join(' ').replace(/[()]/g,'').replace(/\s+/g,' ').trim().slice(0,60),k=name.toLowerCase();
+ let x=ALIAS[k]??L.findIndex((y,i)=>i<BASE&&y[0].toLowerCase()==k);if(x<0){const w=k.split(' ').filter(a=>a.length>3);x=L.findIndex((y,i)=>i<BASE&&w.length>1&&w.every(a=>y[0].toLowerCase().includes(a)))}
+ if(x>=0)last=L[x][1];return{l,x,name,m:m?Math.max(1,Math.min(20,+m[1])):x>=0?L[x][2]:4,q:['r','b','y','g'].map(c=>[...q].filter(z=>z==c).join('')).join(''),two,note,b:last}})}
+const B=['Arrive','Warm-up','Core','Strength','Side and back','Stretch and close'];
+const C=[{d:'Tuesday 9:00',s:'North Studio',k:6,len:50,w:'Mixed level, 8 people'},{d:'Thursday 18:00',s:'Harbour Studio',k:7,len:50,w:'Newer group, 6 people'},{d:'Saturday 10:00',s:'North Studio',k:6,len:45,w:'Regulars, 8 people'}];
+const SONGS=[['Paper Lanterns',228,.2],['Low Tide',251,.24],['Slow Orchard',236,.28],['Linen',214,.33],['Harbor Light',207,.38],['Second Window',222,.43],['Copper Kettle',198,.48],['Good Shoes',211,.53],['Long Way Up',204,.57],['Tangerine',219,.62],['City Bikes',193,.66],['Elastic',208,.7],['Summer Static',201,.74],['Run the Stairs',196,.78],['Bright Side Up',212,.83],['Goldwork',223,.6],['Porchlight',231,.46],['Salt Air',240,.35],['Evening Post',246,.27],['Quiet Engine',229,.22]].map((x,i)=>({n:x[0],s:x[1],e:x[2],v:i%3?'instrumental':'vocals'}));
+const TAB=['Plan','Music','Hand to a sub','History'];
+let S={tab:0,c:0,plan:L.slice(0,11).map((x,i)=>({x:i,m:x[2],note:i==6?'Cue: hips level before the push':i==1?'Count aloud only first 4':'',cut:i==4||i==8})),
+ over:{0:{},1:{6:12},2:{}},skip:{0:[],1:[],2:[8]},spr:{},log:[{d:'Last Tuesday 9:00',t:'51 min',n:'Scooter ran long. Cut pulling straps.'}]},H=[];
+if(self.claude?.hot?.data?.S)S=self.claude.hot.data.S;self.claude?.hot?.snapshot?.(()=>({S}));
+const save=()=>{H.push(copy(S));if(H.length>40)H.shift()},say=t=>{$('#msg').textContent=t;clearTimeout(say.t);say.t=setTimeout(()=>$('#msg').textContent='',2600)};
+// A class = the weekly plan + this class's swaps and skips
+const items=(c=S.c)=>S.plan.map((p,i)=>({...p,i,swapped:p.x in S.over[c],x:S.over[c][p.x]??p.x,base:p.x})).filter(p=>!S.skip[c].includes(p.base));
+const spr=(x,c=S.c)=>{const k=C[c].k;return S.spr[k+'-'+x]??L[x][k]};
+const dots=s=>s?`<span class="dots" aria-hidden="true">${[...s].map(c=>`<i style="background:${COL[c]}"></i>`).join('')}</span>`:'';
+const words=s=>{if(s===null)return'Springs not set for this machine';if(!s)return'No springs';const n={};[...s].forEach(c=>n[c]=(n[c]||0)+1);return Object.entries(n).map(([c,q])=>q+' '+NAME[c]).join(', ')};
+const cost=(a,b)=>(spr(a.x)!==spr(b.x))+(L[a.x][3]!==L[b.x][3])+(L[a.x][11]!==L[b.x][11]?1:0);
+const total=a=>a.reduce((t,b,i)=>t+(i?cost(a[i-1],b):0),0);
+function perms(a){return a.length<2?[a]:a.flatMap((x,i)=>perms([...a.slice(0,i),...a.slice(i+1)]).map(p=>[x,...p]))}
+function better(){let best=[[]];for(let b=0;b<B.length;b++){const g=items().filter(p=>L[p.base][1]==b);if(!g.length)continue;const P=g.length>6?[g]:perms(g),next=[];for(const s of best)for(const p of P)next.push([...s,...p]);next.sort((a,b)=>total(a)-total(b));best=next.slice(0,40)}return best[0]}
+function order(){const it=items(),T=it.reduce((t,p)=>t+p.m,0)*60,pt=[];let t=0;it.forEach(p=>{pt.push([t+p.m*30,L[p.x][10]]);t+=p.m*60});
+ const at=s=>{let a=pt[0],b=pt[0];for(const p of pt){if(p[0]<=s)a=p;if(p[0]>=s){b=p;break}b=p}return a==b||b[0]<=a[0]?a[1]:a[1]+(b[1]-a[1])*(s-a[0])/(b[0]-a[0])};
+ const sm=s=>[-240,-120,0,120,240].reduce((v,d)=>v+at(Math.max(0,Math.min(T,s+d))),0)/5;
+ const pool=[...SONGS],out=[];t=0;while(t<T&&pool.length){const g=sm(t+105);pool.sort((a,b)=>Math.abs(a.e-g)-Math.abs(b.e-g));const s=pool.shift();out.push({...s,at:t});t+=s.s}
+ pool.sort((a,b)=>a.e-b.e);const spare=pool.splice(0,2).map(s=>{const o={...s,at:t,spare:1};t+=s.s;return o});return{T,sm,out:[...out,...spare],end:t}}
+const mm=s=>Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
+function plan(){const it=items(),sum=it.reduce((t,p)=>t+p.m,0),len=C[S.c].len,sc=it.filter((p,i)=>i&&spr(p.x)!==spr(it[i-1].x)).length,chg=Math.round(it.filter((p,i)=>i&&cost(it[i-1],p)).length/2),back=it.filter((p,i)=>i>1&&spr(p.x)===spr(it[i-2].x)&&spr(p.x)!==spr(it[i-1].x)).length,pc=it.filter((p,i)=>i&&L[p.x][3]!==L[it[i-1].x][3]).length,miss=it.filter(p=>spr(p.x)===null),sp=new Set(it.map(p=>L[p.x][4])),no=['flexion','extension','rotation','side bend'].filter(s=>!sp.has(s)),bt=better(),gain=it.every((p,i)=>!i||L[p.base][1]>=L[it[i-1].base][1])?total(it)-total(bt):0;let h='',lb=-1;
+ it.forEach((p,n)=>{const x=L[p.x],b=L[p.base][1];if(b!=lb){lb=b;h+=`<h3 class="blk">${B[b]}</h3>`}
+ const s=spr(p.x);h+=`<div class="ex"><div><b>${x[0]}</b>${p.swapped?' <span class="warn">Changed for this class</span>':''}<p>${s===null?`<span class="warn">Springs not set for ${C[S.c].s}</span>`:dots(s)+words(s)} · ${x[3]}${x[5]?' · both sides':''}${x[11]?' · '+x[11]:''}${p.cut?' · can cut if late':''}</p>${p.note?`<p>${esc(p.note)}</p>`:''}${s===null?`<div class="row" style="margin-top:6px"><label for="sp${p.x}">Set springs</label><select id="sp${p.x}" data-spr="${p.x}"><option value="">Choose</option>${['b','r','rb','rr','rrb','rrr'].map(v=>`<option value="${v}">${words(v)}</option>`).join('')}</select></div>`:''}</div>
+ <div class="act"><label><input type="number" min="1" max="20" value="${p.m}" data-min="${p.i}" id="m${p.base}" aria-label="Minutes for ${x[0]}"> min</label><button class="sq" data-up="${n}" aria-label="Move ${x[0]} up" ${n?'':'disabled'}>↑</button><button class="sq" data-dn="${n}" aria-label="Move ${x[0]} down" ${n<it.length-1?'':'disabled'}>↓</button><button data-ed="${p.base}" aria-label="Edit ${x[0]}">Edit</button></div>
+ ${S.ed===p.base?`<div class="row" style="grid-column:1/-1;background:var(--soft);padding:12px;border-radius:10px"><label for="nt">My note</label><input id="nt" data-note="${p.i}" value="${esc(p.note)}" maxlength="60" style="flex:1 1 200px"><label for="sw">Swap, this class only</label><select id="sw" data-sw="${p.base}"><option value="">Keep as planned</option>${L.map((y,i)=>y[1]==b&&i!=p.base&&!it.some(q=>q.x==i&&q.base!=p.base)?`<option value="${i}" ${p.x==i?'selected':''}>${y[0]}</option>`:'').join('')}</select><button data-cut="${p.i}">${p.cut?'Keep even if late':'Mark as cuttable'}</button><button data-skip="${p.base}">Skip, this class only</button><button data-rm="${p.i}">Remove from the week</button></div>`:''}</div>`});
+ const used=S.plan.map(p=>p.x),sk=S.skip[S.c];
+ return`<div class="two"><section><div class="row sp"><h2>${C[S.c].d}, ${C[S.c].s}</h2><button id="imp">Paste my notes</button></div>${S.imp!=null?`<div class="side" style="margin-top:14px"><label for="raw"><b>Last week’s class, one exercise a line</b></label><textarea id="raw" rows="8" style="font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;width:100%">${esc(S.imp)}</textarea><div id="prev"></div><div class="row"><button id="use" class="go">Use as this week’s class</button><button id="noimp">Cancel</button></div></div>`:''}<p class="mut" style="margin-top:6px">Times, order and notes change all three classes. Swaps and skips change only this one.</p>${h}
+ <div class="row" style="margin-top:18px"><label for="add">Add to the week</label><select id="add"><option value="">Choose an exercise</option>${L.map((y,i)=>used.includes(i)?'':`<option value="${i}">${y[0]}</option>`).join('')}</select>${sk.map(x=>`<button data-un="${x}">Bring back ${L[x][0]}</button>`).join('')}</div></section>
+ <aside class="side"><h2>Before you teach</h2>
+ <div class="chk"><span>Planned time</span><strong class="${sum+chg>len?'warn':''}">${sum+chg} of ${len} min</strong><p>${sum} min of exercise and about ${chg} changing over, at 30 seconds a change. ${sum+chg>len?`${sum+chg-len} over, so shorten something or mark what to cut.`:`${len-sum-chg} min to spare.`}</p></div>
+ <div class="chk"><span>Spring changes</span><strong>${sc}</strong>${back?`<p>${back} of them ${back>1?'go':'goes'} straight back to the setting before.</p>`:''}</div><div class="chk"><span>Position changes</span><strong>${pc}</strong>${gain>0?`<p><button id="tidy">Reorder inside sections, saves ${gain}</button></p>`:'<p>No reorder inside a section would reduce these.</p>'}</div>
+ <div class="chk"><span>Spine directions</span><strong>${4-no.length} of 4</strong><p>${no.length?'Not in this class: '+no.join(', ')+'.':'Flexion, extension, rotation and side bend are all here.'}</p></div>
+ <div class="chk"><span>Springs to set</span><strong class="${miss.length?'warn':''}">${miss.length}</strong><p>${miss.length?'This studio’s machines are different. Settings are never converted for you.':'Every exercise has a setting for this studio.'}</p></div></aside></div>`}
+function music(){const o=order();return`<div class="row sp"><h2>Songs that follow the class</h2><button id="cp">Copy song list</button></div><p class="mut" style="margin-top:6px">The line is the plan’s effort. Each bar is a song. Two calm spares stop the music running out if you finish late.</p><svg id="ch" role="img" aria-label="Song energy against class effort"></svg><ol>${o.out.map(s=>`<li><span>${mm(s.at)}</span><span><b>${s.n}</b><br><span class="mut">${s.spare?'Spare · ':''}${s.v}</span></span><span>${mm(s.s)}</span></li>`).join('')}</ol><p class="mut">Songs are invented for this prototype. Playing music in a studio usually needs the venue’s licences, and personal streaming accounts don’t cover it.</p>`}
+function chart(){const v=$('#ch');if(!v)return;const o=order(),w=v.clientWidth,h=230,X=s=>s/o.end*w,Y=e=>h-26-e*(h-40);v.setAttribute('viewBox',`0 0 ${w} ${h}`);let p='';for(let s=0;s<=o.T;s+=60)p+=(s?'L':'M')+X(s).toFixed(1)+' '+Y(o.sm(s)).toFixed(1);
+ v.innerHTML=o.out.map(s=>`<rect x="${X(s.at)+1}" y="${Y(s.e)}" width="${Math.max(1,X(s.s)-2)}" height="${h-26-Y(s.e)}" rx="3" fill="var(--blush)" ${s.spare?'opacity=".5"':''}/>`).join('')+`<path d="${p}" fill="none" stroke="var(--hot)" stroke-width="3"/><g fill="var(--ink)" font-size="13"><text x="0" y="${h-6}">Start</text><text x="${X(o.T)}" y="${h-6}" text-anchor="end">Class ends</text>${w-X(o.T)>50?`<text x="${w}" y="${h-6}" text-anchor="end">Spares</text>`:''}</g>`}
+const subText=()=>`${C[S.c].d}, ${C[S.c].s}\n${C[S.c].w}, ${C[S.c].len} min\n\n`+items().map(p=>`${L[p.x][0]} | ${p.m} min | ${words(spr(p.x))}${L[p.x][5]?' | both sides':''}${p.cut?' | can cut':''}${p.note?' | '+p.note:''}`).join('\n');
+function sub(){return`<div class="row sp"><h2>A card your sub can teach from</h2><button id="cs">Copy card text</button></div><p class="mut" style="margin-top:6px">It never includes client names or health details. Tell the sub those yourself if they need them.</p><div class="card"><h3>${C[S.c].d}, ${C[S.c].s}</h3><p>${C[S.c].w}, ${C[S.c].len} minutes. Swap anything that doesn’t suit who turns up.</p><table>${items().map(p=>`<tr><td><b>${L[p.x][0]}</b>${p.note?'<br><span class="mut">'+esc(p.note)+'</span>':''}</td><td>${spr(p.x)===null?'<span class="warn">Ask about springs</span>':dots(spr(p.x))+words(spr(p.x))}${L[p.x][5]?'<br>both sides':''}</td><td>${p.m} min${p.cut?'<br>can cut':''}</td></tr>`).join('')}</table></div>`}
+const hist=()=>`<h2>What each class did</h2><ol>${S.log.map(l=>`<li style="grid-template-columns:minmax(0,1fr) auto"><span><b>${esc(l.d)}</b><br>${esc(l.n||'No note')}</span><span>${esc(l.t)}</span></li>`).join('')}</ol>`;
+function prev(){const q=$('#prev');if(!q)return;const a=read($('#raw').value);q.innerHTML=a.map(o=>`<p style="padding:5px 0;border-bottom:1px solid var(--line)"><b>${o.x>=0?L[o.x][0]:o.name}</b>, ${o.m} min${o.q?', '+words(o.q):''}${o.x<0?' <span class="warn">New to your library</span>':''}${o.note?`<br><span class="mut">${esc(o.note)}</span>`:''}</p>`).join('');$('#use').disabled=!a.length}
+document.addEventListener('input',e=>{if(e.target.id=='raw'){S.imp=e.target.value;prev()}});
+function draw(){sync();$('#cls').innerHTML=C.map((c,i)=>`<button data-c="${i}" aria-pressed="${i==S.c}"><b>${c.d}</b><small>${c.s}</small></button>`).join('');$('#nav').innerHTML=TAB.map((t,i)=>`<button role="tab" data-t="${i}" aria-selected="${i==S.tab}">${t}</button>`).join('');$('#undo').disabled=!H.length;$('#view').innerHTML=[plan,music,sub,hist][S.tab]();chart();prev()}
+const clip=(t,m)=>navigator.clipboard.writeText(t).then(()=>say(m),()=>say('Copying was blocked by this browser'));
+function move(n,d){const it=items(),a=it[n].i,b=it[n+d].i;save();const bx=L[S.plan[a].x][1]!=L[S.plan[b].x][1];if(bx){H.pop();return say('Exercises stay inside their section')}[S.plan[a],S.plan[b]]=[S.plan[b],S.plan[a]];draw()}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.c){S.c=+d.c;S.ed=null;draw()}else if(d.t){S.tab=+d.t;draw()}else if(d.up)move(+d.up,-1);else if(d.dn)move(+d.dn,1);else if(d.ed){S.ed=S.ed==d.ed?null:+d.ed;draw()}
+ else if(d.cut){save();S.plan[d.cut].cut^=1;draw()}else if(d.skip){save();S.skip[S.c].push(+d.skip);S.ed=null;draw()}else if(d.un){save();S.skip[S.c]=S.skip[S.c].filter(x=>x!=d.un);draw()}
+ else if(d.rm){save();S.plan.splice(d.rm,1);S.ed=null;draw()}
+ else if(b.id=='undo'&&H.length){S=H.pop();draw();say('Undone')}
+ else if(b.id=='tidy'){save();const o=better(),ids=o.map(p=>p.i).sort((a,b)=>a-b),old=copy(S.plan);ids.forEach((slot,k)=>S.plan[slot]=old[o[k].i]);draw();say('Reordered. Undo brings it back.')}
+ else if(b.id=='imp'){S.imp=S.imp==null?'Breathing 3 min\nFootwork 2R1B 8 min\nHundred 1R1B, head down option\nLeg circles 2R 5 min\nScooter 1R1B 6 min each side\nSkater 1B 5 min each side\nMermaid 1B L/R\nRoll down 2 min':null;draw();$('#raw')?.focus()}else if(b.id=='noimp'){S.imp=null;draw()}
+ else if(b.id=='use'){const a=read($('#raw').value),seen=new Set;S.imp=null;save();S.cust=[...(S.cust||[])];S.plan=[];a.forEach(o=>{if(o.x<0){const i=S.cust.findIndex(c=>c[0]==o.name);o.x=BASE+(i<0?S.cust.push([o.name,o.b,o.m,'Position not set','not tagged',+o.two,null,null,'Your easier option','Your harder option',.55])-1:i)}if(seen.has(o.x))return;seen.add(o.x);if(o.q)S.spr[C[S.c].k+'-'+o.x]=o.q;S.plan.push({x:o.x,m:o.m,note:o.note,cut:false})});S.over={0:{},1:{},2:{}};S.skip={0:[],1:[],2:[]};draw();say('Your class is in. Undo brings the old one back.')}
+ else if(b.id=='cp')clip(order().out.map(s=>s.n).join('\n'),'Song list copied');else if(b.id=='cs')clip(subText(),'Card copied');
+ else if(b.id=='teach')start();else if(d.l)live(d.l)});
+document.addEventListener('change',e=>{const d=e.target.dataset,v=e.target.value;if(d.min){save();S.plan[d.min].m=Math.max(1,Math.min(20,+v||1));draw()}else if(d.note!==undefined){save();S.plan[d.note].note=v.trim();draw()}else if(d.sw){save();v?S.over[S.c][d.sw]=+v:delete S.over[S.c][d.sw];draw()}else if(d.spr&&v){save();S.spr[C[S.c].k+'-'+d.spr]=v;draw()}
+ else if(e.target.id=='add'&&v){save();const b=L[v][1];let i=S.plan.findLastIndex(p=>L[p.x][1]<=b);S.plan.splice(i+1,0,{x:+v,m:L[v][2],note:'',cut:false});draw()}});
+let V=null,lock=null,tick=0;
+const wake=async()=>{try{lock=await navigator.wakeLock.request('screen');lock.onrelease=()=>{lock=null;if(V)live()};}catch{lock=null}if(V)live()};
+document.addEventListener('visibilitychange',()=>{if(V&&!document.hidden)wake()});
+function start(){V={it:items(),n:0,t0:Date.now(),alt:0,late:0};$('#live').hidden=false;wake();tick=setInterval(()=>V&&!V.end&&clock(),1000);live()}
+const behind=()=>{const el=(Date.now()-V.t0)/6e4,pl=V.it.slice(0,V.n+1).reduce((t,p)=>t+p.m,0);return Math.max(0,el-pl)};
+function clock(){const q=$('#clk');if(!q)return;const s=(Date.now()-V.t0)/1e3,b=behind();q.textContent=`${mm(Math.floor(s))} of ${C[S.c].len} min${b>=1?`, ${Math.floor(b)} min behind`:''}`}
+function live(a){if(a){if(a=='next')V.n<V.it.length-1?(V.n++,V.alt=0):V.end=1;if(a=='back'){V.end?V.end=0:V.n&&V.n--;V.alt=0}if(a=='easy')V.alt=V.alt==1?0:1;if(a=='hard')V.alt=V.alt==2?0:2;if(a=='late'){V.late^=1;V.list=0}if(a=='list'){V.list^=1;V.late=0}if(a[0]=='x'){V.it.splice(+a.slice(1),1);V.late=0}if(a[0]=='j'){V.n=+a.slice(1);V.list=V.alt=0}
+ if(a=='quit'||a=='done'){if(a=='done'){S.log.unshift({d:C[S.c].d+', '+C[S.c].s,t:Math.round((Date.now()-V.t0)/6e4)+' min',n:$('#ln').value.trim()});say('Saved to history');S.tab=3}V=null;clearInterval(tick);lock?.release();$('#live').hidden=true;draw();$('#teach').focus();return}}
+ const el=$('#live');if(V.end){el.innerHTML=`<div class="mid"><h2>Done</h2><label class="nt" for="ln">One line for next time, if you want it</label><input id="ln" maxlength="90"></div><div class="row"><button data-l="back">Back</button><button class="nx" data-l="done">Save as taught</button></div>`;return}
+ const p=V.it[V.n],x=L[p.x],nx=V.it[V.n+1],cuts=V.it.map((q,i)=>[q,i]).filter(([q,i])=>i>V.n&&q.cut);
+ el.innerHTML=`<div class="row sp"><span id="clk" style="font-size:20px;font-weight:600"></span><span class="row"><span style="font-size:14px">${lock?'Screen stays on':'Screen may sleep'}</span><button data-l="list">Whole class</button><button data-l="quit">Leave</button></span></div><div class="prog" aria-hidden="true">${V.it.map((q,i)=>`<i class="${i<V.n?'d':i==V.n?'n':''}" style="flex:${q.m}"></i>`).join('')}</div>
+ ${V.list?`<div class="mid">${V.it.map((q,i)=>`<button data-l="j${i}" style="text-align:left;${i==V.n?'background:#f6c3bb;color:#2b1028':''}">${L[q.x][0]}, ${words(spr(q.x))}, ${q.m} min</button>`).join('')}</div>`:`<div class="mid"><h2>${x[0]}</h2><div class="spg">${dots(spr(p.x))}${words(spr(p.x))}</div><div class="nt">${p.m} min${x[5]?', both sides':''}${x[11]?', '+x[11]:''}${V.alt?`<br><b>${V.alt==1?'Easier':'Harder'}: ${x[7+V.alt]}</b>`:''}${p.note?'<br>'+esc(p.note):''}</div>
+ ${V.late?`<div class="row">${cuts.length?cuts.map(([q,i])=>`<button data-l="x${i}">Cut ${L[q.x][0]}, saves ${q.m} min</button>`).join(''):'<span class="nt">Nothing left that you marked as cuttable.</span>'}</div>`:''}<div class="row"><button data-l="easy" aria-pressed="${V.alt==1}">Easier</button><button data-l="hard" aria-pressed="${V.alt==2}">Harder</button><button data-l="late">Running late</button></div></div>`}
+ <div class="row" style="flex-wrap:nowrap"><button data-l="back" ${V.n?'':'disabled'}>Back</button><button class="nx" data-l="next">${nx?`Next: ${L[nx.x][0]}<br><span style="font-size:16px;font-weight:500">${words(spr(nx.x))}</span>`:'Finish class'}</button></div>`;clock()}
+document.addEventListener('keydown',e=>{if(!V||e.target.tagName=='INPUT'||e.target.tagName=='BUTTON'&&/^( |Enter)$/.test(e.key))return;if(e.key=='ArrowRight')live('next');if(e.key=='ArrowLeft')live('back');if(e.key=='Escape')live('quit')});
+const ro=new ResizeObserver(chart);ro.observe($('main'));draw();
+}</script></body></html>
