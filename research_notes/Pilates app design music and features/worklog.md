@@ -14,3 +14,5 @@ Times are UTC from the machine clock, written when each step happens. Git commit
 | 2027-01-02 13:24:26 | New prototype built and viewed; two rounds of visual fixes. Licensing-gap track finished (19 corrections). Writing tests |
 | 2027-01-02 13:25:01 | Prototype passes 38 of 38 checks. Technical blueprint finished. Testing the Soundiiz link live |
 | 2027-01-02 13:25:42 | Soundiiz link works live: 10 of 10 songs listed, 30+ services, no sign-in before that point |
+| 2027-01-02 13:26:03 | Private page created; independent critic started; writing the report |
+| 2027-01-02 13:26:49 | Report drafted; waiting on the critic and the real-notes set |

@@ -43,6 +43,8 @@ Ordered by strength of evidence, not by how exciting it sounds.
 
 ## Music: what works and what's allowed
 
+> **Updated 2 January 2027:** the music advice here is partly replaced by *Pilates app design music and features*. Playlists can go to most services through a transfer link without waiting for Apple, and about 240 starter songs should be enough, not 1,000 to 2,000.
+
 **I tested it on about 32,800 real song records.** The class plan and teacher timing were my assumptions.
 - About 50 songs that **range from calm to high energy** are enough to fit a class plan closely. About 100 give a month without repeats.
 - If every song is upbeat, the mismatch roughly doubles. Many teachers may simply lack calm songs, so suggesting them could be worth more than clever ordering.
