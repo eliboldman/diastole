@@ -10,3 +10,7 @@ Times are UTC from the machine clock, written when each step happens. Git commit
 | 2027-01-02 03:04:56 to 03:13:39 | All eight tracks finished (file times): music services, licensed music, music experience, retention, visual, usability, features, neighbouring reviews |
 | 2027-01-02 03:13:39 to 13:17:01 | WAITING: an access approval and a restart. Ten hours of clock time. **Not work time** |
 | 2027-01-02 13:17:01 | Resumed; read all eight summaries |
+| 2027-01-02 13:18:09 | Viewed store screens of 10 rival apps; read the visual, usability, music and feature notes in full; launched three follow-up tracks (licensing gaps, real note formats, technical blueprint); starting the new design |
+| 2027-01-02 13:24:26 | New prototype built and viewed; two rounds of visual fixes. Licensing-gap track finished (19 corrections). Writing tests |
+| 2027-01-02 13:25:01 | Prototype passes 38 of 38 checks. Technical blueprint finished. Testing the Soundiiz link live |
+| 2027-01-02 13:25:42 | Soundiiz link works live: 10 of 10 songs listed, 30+ services, no sign-in before that point |
