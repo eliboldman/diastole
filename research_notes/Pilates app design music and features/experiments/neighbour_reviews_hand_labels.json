@@ -1,0 +1,522 @@
+{
+"note": "Hand labels by App Store review id; no text or names.",
+"live": {
+"11253213252": [
+"crash_freeze_wont_open"
+],
+"11263326712": [
+"crash_freeze_wont_open"
+],
+"12572653813": [
+"crash_freeze_wont_open",
+"music_playback_wrong"
+],
+"12582744331": [
+"crash_freeze_wont_open",
+"content_blank_or_gone",
+"login_paywall_or_prompt"
+],
+"12709133348": [
+"crash_freeze_wont_open"
+],
+"13695230283": [
+"crash_freeze_wont_open",
+"login_paywall_or_prompt"
+],
+"13838913880": [
+"crash_freeze_wont_open"
+],
+"13840889800": [
+"crash_freeze_wont_open",
+"touch_or_display_slip"
+],
+"14047379113": [
+"crash_freeze_wont_open"
+],
+"1461455300": [
+"crash_freeze_wont_open"
+],
+"2792743111": [
+"crash_freeze_wont_open",
+"content_blank_or_gone"
+],
+"3683479394": [
+"crash_freeze_wont_open"
+],
+"923323121": [
+"crash_freeze_wont_open"
+],
+"14755534068": [
+"crash_freeze_wont_open",
+"content_blank_or_gone"
+],
+"13750064835": [
+"crash_freeze_wont_open"
+],
+"13790916385": [
+"crash_freeze_wont_open"
+],
+"13734463304": [
+"crash_freeze_wont_open"
+],
+"13445168727": [
+"crash_freeze_wont_open"
+],
+"13782332288": [
+"crash_freeze_wont_open"
+],
+"13964134602": [
+"crash_freeze_wont_open"
+],
+"14553665682": [
+"crash_freeze_wont_open",
+"content_blank_or_gone"
+],
+"14860183502": [
+"crash_freeze_wont_open"
+],
+"12205253901": [
+"content_blank_or_gone"
+],
+"12481694066": [
+"content_blank_or_gone"
+],
+"12771705308": [
+"content_blank_or_gone"
+],
+"14519454982": [
+"content_blank_or_gone"
+],
+"14708064183": [
+"content_blank_or_gone"
+],
+"14155754123": [
+"content_blank_or_gone"
+],
+"14527207503": [
+"content_blank_or_gone"
+],
+"14827150196": [
+"content_blank_or_gone"
+],
+"14708640320": [
+"music_playback_wrong"
+],
+"1176518701": [
+"music_playback_wrong"
+],
+"1201497829": [
+"music_playback_wrong"
+],
+"1693956952": [
+"music_playback_wrong"
+],
+"1711562450": [
+"music_playback_wrong"
+],
+"3848021087": [
+"music_playback_wrong"
+],
+"3906336648": [
+"music_playback_wrong"
+],
+"699138060": [
+"music_playback_wrong"
+],
+"728188379": [
+"music_playback_wrong"
+],
+"738155627": [
+"music_playback_wrong"
+],
+"607300929": [
+"music_playback_wrong"
+],
+"836404647": [
+"music_playback_wrong"
+],
+"13078301857": [
+"login_paywall_or_prompt",
+"touch_or_display_slip"
+],
+"13157980066": [
+"login_paywall_or_prompt"
+],
+"14523400329": [
+"login_paywall_or_prompt"
+],
+"10465930831": [
+"login_paywall_or_prompt"
+],
+"7218328598": [
+"login_paywall_or_prompt"
+],
+"13912727205": [
+"touch_or_display_slip"
+],
+"14064012080": [
+"slow_or_hard_to_find"
+],
+"13810756625": [
+"slow_or_hard_to_find"
+],
+"14625112496": [
+"timer_drift"
+],
+"14433091230": [
+"unspecified"
+]
+},
+"live_update_named": [
+"1461455300",
+"1693956952",
+"14708640320",
+"14047379113",
+"3683479394",
+"836404647",
+"3906336648",
+"923323121",
+"13782332288",
+"13810756625"
+],
+"at_risk": [
+"2792162195",
+"4898630536",
+"12181696237",
+"12790639967",
+"13881895320",
+"13912797797",
+"1469637982",
+"1854241987",
+"3740712970",
+"14612053327",
+"14696887455",
+"14838008535",
+"1746649637",
+"6270828037",
+"746127315",
+"8670879250",
+"13861277087",
+"14417911445",
+"4862837375",
+"13510156665",
+"14011148501",
+"14015141947",
+"14904728663",
+"14928789030",
+"5527012139"
+],
+"lost": [
+"14849894291",
+"7470677151",
+"8130517271",
+"857910923",
+"12048531783",
+"12205253901",
+"12307759541",
+"12489436640",
+"12582744331",
+"12733919653",
+"12771705308",
+"12783205786",
+"12808810388",
+"12999847869",
+"13051218755",
+"13075138044",
+"13142656527",
+"13555755693",
+"14040259250",
+"14064012080",
+"14519454982",
+"14708064183",
+"14793555925",
+"14817054886",
+"14818683030",
+"14868598104",
+"10280979215",
+"11716167126",
+"12519354515",
+"13043591014",
+"13675717077",
+"1646932028",
+"1693956952",
+"2792743111",
+"3541806153",
+"14164619061",
+"14755534068",
+"14838008535",
+"8702559729",
+"9562056973",
+"12259883517",
+"13972343293",
+"14449380426",
+"5537809984",
+"6869803255",
+"8787277776",
+"13750064835",
+"10612747983",
+"12654920665",
+"13591906984",
+"14166566835",
+"13693556961",
+"14198039640",
+"14198139389",
+"14390683124",
+"13445168727",
+"13467259094",
+"13469621861",
+"13474212946",
+"13885811826",
+"13940520041",
+"14010208599",
+"14139540927",
+"14475877463",
+"14553665682",
+"14554534305",
+"14860183502",
+"14904728663"
+],
+"leaving": {
+"10652414363": [
+"unreliable_or_bug"
+],
+"13083019999": [
+"unreliable_or_bug"
+],
+"12029682136": [
+"unreliable_or_bug"
+],
+"12048531783": [
+"unreliable_or_bug"
+],
+"12181696237": [
+"unreliable_or_bug"
+],
+"12368846456": [
+"unreliable_or_bug"
+],
+"12370519304": [
+"unreliable_or_bug"
+],
+"12475422553": [
+"unreliable_or_bug"
+],
+"12489436640": [
+"unreliable_or_bug"
+],
+"12709133348": [
+"unreliable_or_bug"
+],
+"13439869312": [
+"unreliable_or_bug"
+],
+"13748570013": [
+"unreliable_or_bug"
+],
+"14708064183": [
+"unreliable_or_bug"
+],
+"1174668097": [
+"unreliable_or_bug"
+],
+"1176518701": [
+"unreliable_or_bug"
+],
+"1188602591": [
+"unreliable_or_bug"
+],
+"1201497829": [
+"unreliable_or_bug"
+],
+"13790916385": [
+"unreliable_or_bug"
+],
+"14542540686": [
+"unreliable_or_bug"
+],
+"10612747983": [
+"unreliable_or_bug"
+],
+"14573713335": [
+"unreliable_or_bug"
+],
+"14946333700": [
+"unreliable_or_bug"
+],
+"6487072714": [
+"price_or_paywall"
+],
+"12754171526": [
+"price_or_paywall"
+],
+"13381819261": [
+"price_or_paywall"
+],
+"13907385955": [
+"price_or_paywall"
+],
+"12648049849": [
+"price_or_paywall"
+],
+"14768463367": [
+"price_or_paywall"
+],
+"14768835401": [
+"price_or_paywall"
+],
+"14769622646": [
+"price_or_paywall"
+],
+"14770245622": [
+"price_or_paywall"
+],
+"14770595331": [
+"price_or_paywall"
+],
+"14770828908": [
+"price_or_paywall"
+],
+"14772316519": [
+"price_or_paywall"
+],
+"14787126243": [
+"price_or_paywall"
+],
+"14799590961": [
+"price_or_paywall"
+],
+"14824491207": [
+"price_or_paywall"
+],
+"14881535530": [
+"price_or_paywall"
+],
+"14905423853": [
+"price_or_paywall"
+],
+"14953203772": [
+"price_or_paywall"
+],
+"14972481224": [
+"price_or_paywall"
+],
+"2225143101": [
+"price_or_paywall"
+],
+"2496626050": [
+"price_or_paywall"
+],
+"2922464060": [
+"price_or_paywall"
+],
+"13999206828": [
+"price_or_paywall"
+],
+"12582744331": [
+"lost_work_or_sync"
+],
+"14868598104": [
+"lost_work_or_sync"
+],
+"1646932028": [
+"lost_work_or_sync"
+],
+"8702559729": [
+"lost_work_or_sync"
+],
+"9562056973": [
+"lost_work_or_sync"
+],
+"9892695879": [
+"lost_work_or_sync"
+],
+"14553665682": [
+"lost_work_or_sync"
+],
+"14693635988": [
+"lost_work_or_sync"
+],
+"14813552472": [
+"lost_work_or_sync"
+],
+"11255869920": [
+"hard_or_missing_basic"
+],
+"13369360900": [
+"hard_or_missing_basic"
+],
+"13882391156": [
+"hard_or_missing_basic"
+],
+"13912797797": [
+"hard_or_missing_basic"
+],
+"14375026627": [
+"hard_or_missing_basic"
+],
+"2927647867": [
+"hard_or_missing_basic"
+],
+"9533338299": [
+"hard_or_missing_basic"
+],
+"11141104445": [
+"hard_or_missing_basic"
+],
+"13721429156": [
+"hard_or_missing_basic"
+],
+"14832874807": [
+"unwanted_change"
+],
+"14884937185": [
+"unwanted_change"
+],
+"14806930820": [
+"unwanted_change"
+],
+"14975543223": [
+"unwanted_change"
+],
+"4188595859": [
+"unwanted_change"
+],
+"13724742918": [
+"unwanted_change"
+],
+"14655431571": [
+"unwanted_change"
+],
+"13078301857": [
+"login_account"
+],
+"14731341299": [
+"login_account"
+],
+"10465930831": [
+"login_account"
+],
+"14097666417": [
+"support_billing"
+]
+},
+"billing_trouble": [
+"14538427286",
+"11049508451",
+"12942675470",
+"7064983498",
+"7673841534",
+"13821971073",
+"3004631231",
+"4609029559",
+"10222080532",
+"10986903017",
+"11471590204",
+"12144718936",
+"12461089994",
+"12816524184",
+"13322908499",
+"14864246632",
+"4683780665"
+]
+}
