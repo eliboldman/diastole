@@ -16,3 +16,4 @@ Times are UTC from the machine clock, written when each step happens. Git commit
 | 2027-01-02 13:25:42 | Soundiiz link works live: 10 of 10 songs listed, 30+ services, no sign-in before that point |
 | 2027-01-02 13:26:03 | Private page created; independent critic started; writing the report |
 | 2027-01-02 13:26:49 | Report drafted; waiting on the critic and the real-notes set |
+| 2027-01-02 13:28:49 | Importer tested on 181 published lines. First unseen score: 16 of 27 names, 0 wrong colours. Fixed; a silent 60-line limit found and removed |
